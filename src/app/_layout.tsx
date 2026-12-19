@@ -9,6 +9,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { NotificationSync } from '../components/Notifications';
 import { AppStoreProvider } from '../store/AppStore';
 import { colors, fonts } from '../theme';
 
@@ -24,6 +25,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppStoreProvider>
+        <NotificationSync />
         <StatusBar style="dark" />
         <Stack
           screenOptions={{
