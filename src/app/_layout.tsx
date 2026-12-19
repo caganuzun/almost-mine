@@ -33,6 +33,7 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen name="index" />
+          <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
           <Stack.Screen name="add-item" options={{ presentation: 'modal' }} />
           <Stack.Screen name="log-spend" options={{ presentation: 'modal' }} />
           <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
