@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppStoreProvider } from '../store/AppStore';
 import { colors, fonts } from '../theme';
+import { WidgetSync } from '../widgets/WidgetSync';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -24,6 +25,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppStoreProvider>
+        <WidgetSync />
         <StatusBar style="dark" />
         <Stack
           screenOptions={{
