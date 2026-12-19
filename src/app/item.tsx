@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FillPhoto } from '../components/FillPhoto';
+import { ShareCardButton } from '../components/ShareCard';
 import { Button, Label, Tile, ui } from '../components/ui';
 import { allocate, formatMoney, hoursLeft, shiftEarnedCents } from '../lib/money';
 import { shopLinks } from '../lib/productPage';
@@ -87,6 +88,8 @@ export default function ItemDetail() {
             </Text>
           </Pressable>
         </View>
+
+        {it.pct >= 100 ? <ShareCardButton item={it} settings={state.settings} /> : null}
 
         <Tile style={{ gap: 10 }}>
           <Text style={styles.h2}>What it is</Text>
