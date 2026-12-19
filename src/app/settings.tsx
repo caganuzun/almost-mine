@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { NotifySettingsRow } from '../components/Notifications';
 import { Sheet } from '../components/Sheet';
 import { Field } from '../components/ui';
 import { parseDollars } from '../lib/money';
@@ -32,6 +33,7 @@ export default function Settings() {
           <Field label="Share for wants (%)" keyboardType="number-pad" value={share} onChangeText={setShare} />
         </View>
       </View>
+      <NotifySettingsRow />
     </Sheet>
   );
 }

@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FillPhoto } from '../components/FillPhoto';
+import { NotifyOffer } from '../components/Notifications';
 import { ShareCardButton } from '../components/ShareCard';
 import { Button, Label, Tile, ui } from '../components/ui';
 import { boughtToast, progressLine, shiftEndToast } from '../lib/copy';
@@ -142,6 +143,8 @@ export default function Home() {
             <Label>Add something you want and start a shift.</Label>
           </View>
         )}
+
+        <NotifyOffer onShift={!!state.activeShift} hasItem={!!top && top.pct < 100} />
 
         <View style={styles.actions}>
           <Button title={state.activeShift ? 'End shift' : 'Start shift'} onPress={toggleShift} style={{ flex: 2 }} />
