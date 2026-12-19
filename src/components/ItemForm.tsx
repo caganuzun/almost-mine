@@ -1,18 +1,36 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { ItemDraft } from '../lib/item';
+import { mergeProductInfo, normalizeLink, type ItemDraft } from '../lib/item';
+import { fetchProductInfo } from '../lib/productPage';
+import type { ItemDetails } from '../lib/types';
 import { savePhoto } from '../lib/photoStore';
 import { newId } from '../store/AppStore';
 import { colors, fonts, radius } from '../theme';
-import { Field, ui } from './ui';
+import { Button, Field, ui } from './ui';
 
 type Props = { draft: ItemDraft; onChange: (d: ItemDraft) => void };
 
 /** Photo, name, price and link fields. Shared by the add and edit screens. */
 export function ItemForm({ draft, onChange }: Props) {
   const set = (patch: Partial<ItemDraft>) => onChange({ ...draft, ...patch });
+  const setDetail = (patch: Partial<ItemDetails>) => set({ details: { ...draft.details, ...patch } });
+  const [fetching, setFetching] = useState(false);
+  const [linkNote, setLinkNote] = useState<string | null>(null);
+
+  async function fillFromLink() {
+    const url = normalizeLink(draft.link);
+    if (!url) return setLinkNote("That link doesn't look right. Try something like nike.com/shoe.");
+    setFetching(true);
+    setLinkNote(null);
+    const info = await fetchProductInfo(url);
+    setFetching(false);
+    if (!info) return setLinkNote("This store didn't share its details. You can type them in below.");
+    onChange(mergeProductInfo({ ...draft, link: url }, info));
+    setLinkNote('Filled in what the store shared. Check the price.');
+  }
 
   async function pickPhoto() {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
@@ -24,6 +42,28 @@ export function ItemForm({ draft, onChange }: Props) {
 
   return (
     <>
+      <Field
+        label="Paste a link (optional)"
+        placeholder="nike.com/..."
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        value={draft.link}
+        onChangeText={(link) => set({ link })}
+      />
+      {draft.link.trim() ? (
+        <View style={styles.fillRow}>
+          <Button
+            title={fetching ? 'Looking…' : 'Fill in from link'}
+            kind="secondary"
+            onPress={fillFromLink}
+            disabled={fetching}
+            style={{ flex: 1, minHeight: 48 }}
+          />
+          {fetching ? <ActivityIndicator color={colors.blue} /> : null}
+        </View>
+      ) : null}
+      {linkNote ? <Text style={ui.label}>{linkNote}</Text> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={draft.imageUri ? 'Change photo' : 'Choose a photo'}
@@ -47,14 +87,17 @@ export function ItemForm({ draft, onChange }: Props) {
         value={draft.price}
         onChangeText={(price) => set({ price })}
       />
+      <Text style={styles.group}>About it (optional)</Text>
+      <Field label="Brand" placeholder="Levi's" value={draft.details?.brand ?? ''} onChangeText={(brand) => setDetail({ brand })} />
+      <Field label="Type" placeholder="Jacket" value={draft.details?.kind ?? ''} onChangeText={(kind) => setDetail({ kind })} />
+      <Field label="Where to buy" placeholder="levi.com" value={draft.details?.store ?? ''} onChangeText={(store) => setDetail({ store })} />
       <Field
-        label="Link (optional)"
-        placeholder="https://"
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-        value={draft.link}
-        onChangeText={(link) => set({ link })}
+        label="What it is"
+        placeholder="Dark wash, size M"
+        multiline
+        value={draft.details?.about ?? ''}
+        onChangeText={(about) => setDetail({ about })}
+        style={[ui.input, { minHeight: 72, textAlignVertical: 'top' }]}
       />
       <Text style={ui.label}>Photos stay on your phone.</Text>
     </>
@@ -62,6 +105,8 @@ export function ItemForm({ draft, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
+  fillRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  group: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginTop: 6 },
   photo: {
     height: 180,
     borderRadius: radius.photo,

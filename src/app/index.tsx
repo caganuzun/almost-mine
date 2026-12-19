@@ -82,7 +82,13 @@ export default function Home() {
 
         {top ? (
           <View style={styles.grid}>
-            <FillPhoto itemKey={top.id} uri={top.imageUri} name={top.name} price={formatMoney(top.priceCents, { whole: true })} pct={top.pct} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${top.name}`}
+              onPress={() => router.push({ pathname: '/item', params: { id: top.id } })}
+            >
+              <FillPhoto itemKey={top.id} uri={top.imageUri} name={top.name} price={formatMoney(top.priceCents, { whole: true })} pct={top.pct} />
+            </Pressable>
             <View style={styles.row2}>
               <View style={styles.pct}>
                 <Label color={colors.blueSub}>Already yours</Label>
@@ -138,8 +144,8 @@ export default function Home() {
             <View key={it.id} style={styles.qrow}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Edit ${it.name}`}
-                onPress={() => router.push({ pathname: '/edit-item', params: { id: it.id } })}
+                accessibilityLabel={`Open ${it.name}`}
+                onPress={() => router.push({ pathname: '/item', params: { id: it.id } })}
                 style={({ pressed }) => [styles.qmain, pressed && { opacity: 0.7 }]}
               >
                 {it.imageUri ? (

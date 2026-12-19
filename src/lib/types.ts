@@ -1,11 +1,23 @@
 // All money is stored as integer cents to avoid floating point drift.
 
+/** What the thing is. Filled from a product link (or later by AI from a photo); all optional. */
+export type ItemDetails = {
+  brand?: string;
+  /** Type of product, e.g. "Sneakers". */
+  kind?: string;
+  /** One or two sentences on what it is. */
+  about?: string;
+  /** Where it is sold, e.g. "nike.com". */
+  store?: string;
+};
+
 export type Item = {
   id: string;
   name: string;
   priceCents: number;
   imageUri?: string;
   link?: string;
+  details?: ItemDetails;
   createdAt: number;
 };
 
