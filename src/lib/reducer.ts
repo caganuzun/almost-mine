@@ -19,6 +19,7 @@ export type Action =
   | { type: 'endShift'; now: number }
   | { type: 'logSpend'; id: string; label: string; amountCents: number; now: number }
   | { type: 'addItem'; item: Item }
+  | { type: 'updateItem'; id: string; changes: Partial<Pick<Item, 'name' | 'priceCents' | 'imageUri' | 'link'>> }
   | { type: 'removeItem'; id: string }
   | { type: 'moveItem'; id: string; delta: -1 | 1 }
   | { type: 'markBought'; id: string; now: number }
@@ -86,6 +87,20 @@ export function reducer(state: AppState, action: Action): AppState {
       if (!action.item.name.trim() || !(action.item.priceCents > 0)) return state;
       return { ...state, items: [...state.items, action.item] };
 
+    case 'updateItem': {
+      const idx = state.items.findIndex((i) => i.id === action.id);
+      if (idx < 0) return state;
+      const next = { ...state.items[idx], ...action.changes };
+      next.name = next.name.trim();
+      if (!next.name || !(next.priceCents > 0)) return state;
+      if (!next.link) delete next.link;
+      if (!next.imageUri) delete next.imageUri;
+      const items = [...state.items];
+      items[idx] = next;
+      return { ...state, items };
+    }
+
+    // Money already earned stays in the pool and flows to the next item.
     case 'removeItem':
       return { ...state, items: state.items.filter((i) => i.id !== action.id) };
 

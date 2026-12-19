@@ -59,6 +59,11 @@ describe('droppedPhotos', () => {
     expect(photosInUse(after).has('a.jpg')).toBe(true);
   });
 
+  it('returns the old photo when an item gets a new one', () => {
+    const after = reducer(before, { type: 'updateItem', id: 'b', changes: { imageUri: `${DIR}b2.jpg` } });
+    expect(droppedPhotos(before, after)).toEqual(['b.jpg']);
+  });
+
   it('never returns photos we do not own', () => {
     const after = reducer(before, { type: 'removeItem', id: 'c' });
     expect(droppedPhotos(before, after)).toEqual([]);
