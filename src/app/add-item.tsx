@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { Sheet } from '../components/Sheet';
 import { Field, ui } from '../components/ui';
 import { parseDollars } from '../lib/money';
+import { savePhoto } from '../lib/photoStore';
 import { newId, useAppStore } from '../store/AppStore';
 import { colors, fonts, radius } from '../theme';
 
@@ -17,19 +18,25 @@ export default function AddItem() {
   const [link, setLink] = useState('');
   const [imageUri, setImageUri] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   async function pickPhoto() {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
     if (!res.canceled && res.assets[0]) setImageUri(res.assets[0].uri);
   }
 
-  function save() {
+  async function save() {
+    if (saving) return;
     const priceCents = parseDollars(price);
     if (!name.trim()) return setError('Give it a name.');
     if (!priceCents) return setError('Add a price, like 80.');
+    setSaving(true);
+    const id = newId();
+    // Keep our own copy so the photo survives the picker's cache being cleared.
+    const storedUri = imageUri ? await savePhoto(imageUri, id) : undefined;
     dispatch({
       type: 'addItem',
-      item: { id: newId(), name: name.trim(), priceCents, imageUri, link: link.trim() || undefined, createdAt: Date.now() },
+      item: { id, name: name.trim(), priceCents, imageUri: storedUri, link: link.trim() || undefined, createdAt: Date.now() },
     });
     router.back();
   }

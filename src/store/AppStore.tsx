@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 
+import { deletePhotos, photoDirUri, sweepUnusedPhotos } from '../lib/photoStore';
+import { droppedPhotos, rebaseState } from '../lib/photos';
 import { initialState, reducer, type Action } from '../lib/reducer';
 import type { AppState } from '../lib/types';
 
@@ -15,13 +17,20 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [ready, setReady] = useState(false);
   const hydrated = useRef(false);
+  const saved = useRef<AppState>(initialState);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (!raw) return;
         const parsed = JSON.parse(raw) as AppState;
-        if (parsed?.version === 1) dispatch({ type: 'hydrate', state: { ...initialState, ...parsed } });
+        if (parsed?.version !== 1) return;
+        const dir = photoDirUri();
+        const loaded = { ...initialState, ...parsed };
+        const next = dir ? rebaseState(loaded, dir) : loaded;
+        saved.current = next;
+        sweepUnusedPhotos(next);
+        dispatch({ type: 'hydrate', state: next });
       })
       .catch(() => {})
       .finally(() => {
@@ -32,7 +41,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated.current) return;
-    AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => {});
+    // Photos of items that were removed are deleted only after the new state is saved.
+    const dropped = droppedPhotos(saved.current, state);
+    saved.current = state;
+    AsyncStorage.setItem(KEY, JSON.stringify(state))
+      .then(() => deletePhotos(dropped))
+      .catch(() => {});
   }, [state]);
 
   return <Ctx.Provider value={{ state, dispatch, ready }}>{children}</Ctx.Provider>;
