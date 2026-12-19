@@ -89,6 +89,43 @@ describe('queue', () => {
   });
 });
 
+describe('edit and remove', () => {
+  it('updates name, price, link and photo in place', () => {
+    const s = run(
+      [{ type: 'updateItem', id: 'ticket', changes: { name: ' Concert ', priceCents: 9000, link: 'https://x.com', imageUri: 'p.jpg' } }],
+      withItems,
+    );
+    expect(s.items.map((i) => i.id)).toEqual(['shoes', 'ticket']);
+    expect(s.items[1]).toMatchObject({ name: 'Concert', priceCents: 9000, link: 'https://x.com', imageUri: 'p.jpg', createdAt: 0 });
+  });
+
+  it('clears the link when it is emptied', () => {
+    const linked = run([{ type: 'updateItem', id: 'shoes', changes: { link: 'https://x.com' } }], withItems);
+    const s = run([{ type: 'updateItem', id: 'shoes', changes: { link: undefined } }], linked);
+    expect('link' in s.items[0]).toBe(false);
+  });
+
+  it('rejects bad edits and unknown ids', () => {
+    expect(run([{ type: 'updateItem', id: 'shoes', changes: { name: '  ' } }], withItems)).toBe(withItems);
+    expect(run([{ type: 'updateItem', id: 'shoes', changes: { priceCents: 0 } }], withItems)).toBe(withItems);
+    expect(run([{ type: 'updateItem', id: 'nope', changes: { name: 'x' } }], withItems)).toBe(withItems);
+  });
+
+  it('a lower price can finish the item', () => {
+    const s = run([{ type: 'updateItem', id: 'shoes', changes: { priceCents: 5000 } }], { ...withItems, poolCents: 6000 });
+    const a = allocate(s.poolCents, s.items);
+    expect(a[0].pct).toBe(100);
+    expect(a[1].gotCents).toBe(1000);
+  });
+
+  it('removing keeps saved money, which moves to the next item', () => {
+    const s = run([{ type: 'removeItem', id: 'shoes' }], { ...withItems, poolCents: 4000 });
+    expect(s.items.map((i) => i.id)).toEqual(['ticket']);
+    expect(s.poolCents).toBe(4000);
+    expect(allocate(s.poolCents, s.items)[0].gotCents).toBe(4000);
+  });
+});
+
 describe('settings', () => {
   it('rejects bad values', () => {
     expect(run([{ type: 'updateSettings', settings: { sharePct: 0 }, now: 0 }]).settings.sharePct).toBe(20);
