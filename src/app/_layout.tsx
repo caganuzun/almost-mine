@@ -14,6 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NotificationSync } from '../components/Notifications';
 import { AppStoreProvider } from '../store/AppStore';
 import { colors, fonts } from '../theme';
+import { WidgetSync } from '../widgets/WidgetSync';
 
 // Keep the blue splash up until the fonts are ready, so there is no blank flash.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -34,6 +35,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AppStoreProvider>
         <NotificationSync />
+        <WidgetSync />
         <StatusBar style="dark" />
         <Stack
           screenOptions={{

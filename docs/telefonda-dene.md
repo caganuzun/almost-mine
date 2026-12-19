@@ -41,3 +41,13 @@ Uygulamanın telefona kurulan kendi sürümü gerekir.
 
 Fotoğraf tanıma için yazılan telefon kodu (modules/item-vision) bu ortamda derlenemedi.
 İlk `eas build` onu ilk kez derleyecek. Hata çıkarsa build sayfasındaki logu Claude'a ver.
+
+## Ana ekran widget'ı
+
+- Widget de telefona kurulan kendi sürümde çalışır, Expo Go'da yoktur.
+- **Android:** ana ekrana basılı tut, "Widget'lar", Almost Mine "Up next". Uygulamayı her kullandığında güncellenir.
+- **iPhone:** ana ekrana basılı tut, sol üstte "+", Almost Mine. Küçük ve orta boy var.
+  Mesai sürerken uygulama kapalı olsa da saat başı dolmaya devam eder (8 saate kadar).
+- iPhone widget'ı uygulamayla veri paylaşmak için "App Groups" (`group.app.almostmine`) ister.
+  Ücretsiz Apple hesabı bunu imzalamayabilir; imza hatası çıkarsa widget için ücretli hesap gerekir.
+- Widget kodu bu ortamda derlendi ve paketlendi ama gerçek telefonda henüz denenmedi.

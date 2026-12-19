@@ -45,7 +45,37 @@
           "backgroundColor": "#1E3BD0"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.app.almostmine",
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "AlmostMineFill",
+              "displayName": "Up next",
+              "description": "Watch the next thing on your list fill up as you work.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/FillWidget.ios.tsx",
+                "contentMarginsDisabled": true
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "minWidth": 250,
+                "minHeight": 110,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/FillWidget.android.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "scheme": "almostmine"
   }
