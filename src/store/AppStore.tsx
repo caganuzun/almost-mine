@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 
-import { initialState, reducer, type Action } from '../lib/reducer';
+import { initialState, migrate, reducer, type Action } from '../lib/reducer';
 import type { AppState } from '../lib/types';
 
 const KEY = 'almost-mine/state/v1';
@@ -21,7 +21,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       .then((raw) => {
         if (!raw) return;
         const parsed = JSON.parse(raw) as AppState;
-        if (parsed?.version === 1) dispatch({ type: 'hydrate', state: { ...initialState, ...parsed } });
+        if (parsed?.version === 1) dispatch({ type: 'hydrate', state: migrate(parsed) });
       })
       .catch(() => {})
       .finally(() => {
@@ -49,7 +49,6 @@ export function useTicker(active: boolean, ms = 1000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;
-    setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), ms);
     return () => clearInterval(t);
   }, [active, ms]);
