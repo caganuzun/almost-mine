@@ -44,7 +44,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#1E3BD0"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "almostmine"
   }

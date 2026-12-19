@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FillPhoto } from '../components/FillPhoto';
 import { NotifyOffer } from '../components/Notifications';
+import { ShareCardButton } from '../components/ShareCard';
 import { Button, Label, Tile, ui } from '../components/ui';
 import { boughtToast, progressLine, shiftEndToast } from '../lib/copy';
 import { allocate, formatMoney, hoursLeft, shiftEarnedCents, startOfDay } from '../lib/money';
@@ -128,7 +129,12 @@ export default function Home() {
             </View>
             <Tile style={top.pct >= 100 ? { backgroundColor: colors.done } : undefined}>
               <Text style={styles.msg}>{progressLine(top.pct, top.name, state.lastSpendLabel)}</Text>
-              {top.pct >= 100 && <Button title="I bought it" onPress={bought} style={{ marginTop: 10 }} />}
+              {top.pct >= 100 && (
+                <View style={styles.doneActions}>
+                  <Button title="I bought it" onPress={bought} style={{ flex: 2 }} />
+                  <ShareCardButton item={top} settings={state.settings} style={{ flex: 1 }} />
+                </View>
+              )}
             </Tile>
           </View>
         ) : (
@@ -245,6 +251,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  doneActions: { flexDirection: 'row', gap: 10, marginTop: 10 },
   hd: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, paddingHorizontal: 4 },
   h2: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
   link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
