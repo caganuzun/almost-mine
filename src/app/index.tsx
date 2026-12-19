@@ -55,14 +55,24 @@ export default function Home() {
       <ScrollView contentContainerStyle={[styles.app, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }]}>
         <View style={styles.top}>
           <Text style={styles.h1}>Almost Mine</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Settings"
-            onPress={() => router.push('/settings')}
-            style={styles.icon}
-          >
-            <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.ink }}>≡</Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="History"
+              onPress={() => router.push('/history')}
+              style={styles.icon}
+            >
+              <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.ink }}>◷</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              onPress={() => router.push('/settings')}
+              style={styles.icon}
+            >
+              <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: colors.ink }}>≡</Text>
+            </Pressable>
+          </View>
         </View>
 
         {state.activeShift && (
