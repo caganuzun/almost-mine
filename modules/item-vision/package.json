@@ -1,0 +1,6 @@
+{
+  "name": "item-vision",
+  "version": "1.0.0",
+  "private": true,
+  "description": "On-device photo guess for Almost Mine items (local Expo module)."
+}

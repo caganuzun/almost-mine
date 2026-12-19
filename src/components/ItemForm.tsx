@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { mergeProductInfo, normalizeLink, type ItemDraft } from '../lib/item';
+import { canIdentifyPhotos, identifyPhoto } from '../lib/identifyPhoto';
 import { fetchProductInfo } from '../lib/productPage';
 import type { ItemDetails } from '../lib/types';
 import { savePhoto } from '../lib/photoStore';
@@ -19,6 +20,12 @@ export function ItemForm({ draft, onChange }: Props) {
   const setDetail = (patch: Partial<ItemDetails>) => set({ details: { ...draft.details, ...patch } });
   const [fetching, setFetching] = useState(false);
   const [linkNote, setLinkNote] = useState<string | null>(null);
+  const [guessing, setGuessing] = useState(false);
+  // Latest draft, so an answer that arrives later never undoes what the user typed meanwhile.
+  const latest = useRef(draft);
+  useEffect(() => {
+    latest.current = draft;
+  }, [draft]);
 
   async function fillFromLink() {
     const url = normalizeLink(draft.link);
@@ -37,7 +44,16 @@ export function ItemForm({ draft, onChange }: Props) {
     if (res.canceled || !res.assets[0]) return;
     // Keep our own copy (new name each time) so it survives the picker's cache being cleared.
     // Replaced or removed photos are deleted by the store; unsaved picks are swept on next launch.
-    set({ imageUri: await savePhoto(res.assets[0].uri, newId()) });
+    const imageUri = await savePhoto(res.assets[0].uri, newId());
+    const withPhoto = { ...latest.current, imageUri };
+    latest.current = withPhoto;
+    onChange(withPhoto);
+    if (!canIdentifyPhotos) return;
+    // Free, on-device guess of what it is. Fills only empty fields; silent if it has no idea.
+    setGuessing(true);
+    const guess = await identifyPhoto(imageUri);
+    setGuessing(false);
+    if (Object.keys(guess).length) onChange(mergeProductInfo(latest.current, guess));
   }
 
   return (
@@ -79,6 +95,12 @@ export function ItemForm({ draft, onChange }: Props) {
           <Text style={styles.photoText}>+ Add a photo</Text>
         )}
       </Pressable>
+      {guessing ? (
+        <View style={styles.fillRow}>
+          <ActivityIndicator color={colors.blue} />
+          <Text style={ui.label}>Taking a look at your photo…</Text>
+        </View>
+      ) : null}
       <Field label="Name" placeholder="Denim jacket" value={draft.name} onChangeText={(name) => set({ name })} />
       <Field
         label="Price ($)"
