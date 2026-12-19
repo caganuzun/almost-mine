@@ -19,7 +19,7 @@ export type Action =
   | { type: 'endShift'; now: number }
   | { type: 'logSpend'; id: string; label: string; amountCents: number; now: number }
   | { type: 'addItem'; item: Item }
-  | { type: 'updateItem'; id: string; changes: Partial<Pick<Item, 'name' | 'priceCents' | 'imageUri' | 'link'>> }
+  | { type: 'updateItem'; id: string; changes: Partial<Pick<Item, 'name' | 'priceCents' | 'imageUri' | 'link' | 'details'>> }
   | { type: 'removeItem'; id: string }
   | { type: 'moveItem'; id: string; delta: -1 | 1 }
   | { type: 'markBought'; id: string; now: number }
@@ -95,6 +95,7 @@ export function reducer(state: AppState, action: Action): AppState {
       if (!next.name || !(next.priceCents > 0)) return state;
       if (!next.link) delete next.link;
       if (!next.imageUri) delete next.imageUri;
+      if (!next.details) delete next.details;
       const items = [...state.items];
       items[idx] = next;
       return { ...state, items };
