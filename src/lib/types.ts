@@ -1,0 +1,60 @@
+// All money is stored as integer cents to avoid floating point drift.
+
+export type Item = {
+  id: string;
+  name: string;
+  priceCents: number;
+  imageUri?: string;
+  link?: string;
+  createdAt: number;
+};
+
+export type Settings = {
+  hourlyCents: number;
+  /** Share of pay that goes to wants, 1..100. */
+  sharePct: number;
+};
+
+export type ActiveShift = {
+  startedAt: number;
+  hourlyCents: number;
+  sharePct: number;
+};
+
+export type Shift = ActiveShift & {
+  endedAt: number;
+  earnedCents: number;
+};
+
+export type Spend = {
+  id: string;
+  label: string;
+  amountCents: number;
+  at: number;
+};
+
+export type Purchase = {
+  item: Item;
+  at: number;
+};
+
+export type AppState = {
+  version: 1;
+  settings: Settings;
+  /** Ordered: index 0 is "up next". */
+  items: Item[];
+  /** Money set aside for wants that is not yet used for a purchase. */
+  poolCents: number;
+  activeShift: ActiveShift | null;
+  shifts: Shift[];
+  spends: Spend[];
+  purchases: Purchase[];
+  /** Label of the last spend, used for the friendly line until the next action. */
+  lastSpendLabel: string | null;
+};
+
+export type Allocation = Item & {
+  gotCents: number;
+  /** Whole percent, floored, 0..100. */
+  pct: number;
+};
