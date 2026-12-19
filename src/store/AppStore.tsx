@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useReducer, useRef, useState, typ
 
 import { deletePhotos, photoDirUri, sweepUnusedPhotos } from '../lib/photoStore';
 import { droppedPhotos, rebaseState } from '../lib/photos';
-import { initialState, reducer, type Action } from '../lib/reducer';
+import { initialState, migrate, reducer, type Action } from '../lib/reducer';
 import type { AppState } from '../lib/types';
 
 const KEY = 'almost-mine/state/v1';
@@ -26,7 +26,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         const parsed = JSON.parse(raw) as AppState;
         if (parsed?.version !== 1) return;
         const dir = photoDirUri();
-        const loaded = { ...initialState, ...parsed };
+        const loaded = migrate(parsed);
         const next = dir ? rebaseState(loaded, dir) : loaded;
         saved.current = next;
         sweepUnusedPhotos(next);
@@ -63,7 +63,6 @@ export function useTicker(active: boolean, ms = 1000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;
-    setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), ms);
     return () => clearInterval(t);
   }, [active, ms]);

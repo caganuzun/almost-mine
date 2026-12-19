@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,6 +48,7 @@ export default function Home() {
   }
 
   if (!ready) return null;
+  if (!state.onboarded) return <Redirect href="/welcome" />;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -81,7 +82,7 @@ export default function Home() {
 
         {top ? (
           <View style={styles.grid}>
-            <FillPhoto uri={top.imageUri} name={top.name} price={formatMoney(top.priceCents, { whole: true })} pct={top.pct} />
+            <FillPhoto itemKey={top.id} uri={top.imageUri} name={top.name} price={formatMoney(top.priceCents, { whole: true })} pct={top.pct} />
             <View style={styles.row2}>
               <View style={styles.pct}>
                 <Label color={colors.blueSub}>Already yours</Label>

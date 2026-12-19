@@ -1,22 +1,65 @@
 import { Image } from 'expo-image';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { LayoutChangeEvent, Platform, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { clampPct, fillDurationMs, shouldCelebrate } from '../lib/celebrate';
 import { colors, fonts, radius } from '../theme';
+import { Celebration } from './Celebration';
 
-type Props = { uri?: string; name: string; price: string; pct: number };
+type Props = {
+  uri?: string;
+  name: string;
+  price: string;
+  pct: number;
+  /** Stable id of the item, so a new item taking the spot does not animate or celebrate. Defaults to name. */
+  itemKey?: string;
+};
 
 /**
  * The item photo starts black and white and turns to color from the bottom up as it fills.
  * Native: a gray layer with mixBlendMode "saturation" desaturates the unfilled top part.
  * Web: a grayscale copy of the image is clipped over the top part.
+ * The color edge glides to each new percentage (Reanimated). When the same item reaches 100%,
+ * confetti falls and an "It's all yours!" badge pops in.
  * TODO: verify the blend on a real iPhone and Android device.
  */
-export function FillPhoto({ uri, name, price, pct }: Props) {
-  const p = Math.max(0, Math.min(100, pct));
-  const unfilled = `${100 - p}%` as const;
+export function FillPhoto({ uri, name, price, pct, itemKey }: Props) {
+  const p = clampPct(pct);
+  const key = itemKey ?? name;
+  const reduceMotion = useReducedMotion();
+
+  const shown = useSharedValue(p);
+  const prev = useRef<{ key: string; pct: number } | null>(null);
+  const [burst, setBurst] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: PHOTO_H });
+
+  useEffect(() => {
+    const before = prev.current;
+    if (shouldCelebrate(before, key, p)) setBurst((b) => b + 1);
+    if (before && before.key !== key) setBurst(0);
+
+    if (!before || before.key !== key || reduceMotion) {
+      shown.value = p;
+    } else {
+      shown.value = withTiming(p, { duration: fillDurationMs(before.pct, p), easing: Easing.out(Easing.cubic) });
+    }
+    prev.current = { key, pct: p };
+  }, [key, p, reduceMotion, shown]);
+
+  const grayStyle = useAnimatedStyle(() => ({ height: `${100 - shown.value}%` }));
+  const edgeStyle = useAnimatedStyle(() => ({
+    top: `${100 - shown.value}%`,
+    opacity: shown.value > 0.5 && shown.value < 99.5 ? 1 : 0,
+  }));
+
+  function onLayout(e: LayoutChangeEvent) {
+    const { width, height } = e.nativeEvent.layout;
+    setSize((s) => (s.width === width && s.height === height ? s : { width, height }));
+  }
 
   return (
-    <View style={styles.wrap} accessibilityLabel={`${name}, ${p}% yours`}>
+    <View style={styles.wrap} accessibilityLabel={`${name}, ${p}% yours`} onLayout={onLayout}>
       {uri ? (
         <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
@@ -25,8 +68,7 @@ export function FillPhoto({ uri, name, price, pct }: Props) {
         </View>
       )}
 
-      {p < 100 && (
-        <View style={[styles.gray, { height: unfilled }]} pointerEvents="none">
+      <Animated.View style={[styles.gray, grayStyle]} pointerEvents="none">
           {Platform.OS === 'web' && uri ? (
             <Image
               source={{ uri }}
@@ -35,9 +77,10 @@ export function FillPhoto({ uri, name, price, pct }: Props) {
               style={styles.webGray}
             />
           ) : null}
-        </View>
-      )}
-      {p > 0 && p < 100 && <View style={[styles.edge, { top: unfilled }]} />}
+      </Animated.View>
+      <Animated.View style={[styles.edge, edgeStyle]} pointerEvents="none" />
+
+      <Celebration visible={p >= 100} burst={burst} reduceMotion={reduceMotion} width={size.width} height={size.height} />
 
       <View style={styles.tag}>
         <Text style={styles.tagSmall}>Up next</Text>
