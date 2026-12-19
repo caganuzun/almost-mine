@@ -11,6 +11,7 @@ export const initialState: AppState = {
   spends: [],
   purchases: [],
   lastSpendLabel: null,
+  onboarded: false,
 };
 
 export type Action =
@@ -23,7 +24,20 @@ export type Action =
   | { type: 'moveItem'; id: string; delta: -1 | 1 }
   | { type: 'markBought'; id: string; now: number }
   | { type: 'updateSettings'; settings: Partial<Settings>; now: number }
+  | { type: 'completeOnboarding'; settings: Settings; item: Item | null; now: number }
   | { type: 'hydrate'; state: AppState };
+
+/**
+ * Fill in fields that older saved states may not have.
+ * Someone who already has items or shifts has clearly used the app, so they skip the welcome flow.
+ */
+export function migrate(saved: Partial<AppState>): AppState {
+  const state = { ...initialState, ...saved };
+  if (typeof saved.onboarded !== 'boolean') {
+    state.onboarded = (saved.items?.length ?? 0) > 0 || (saved.shifts?.length ?? 0) > 0;
+  }
+  return state;
+}
 
 function closeShift(state: AppState, now: number): AppState {
   const s = state.activeShift;
@@ -108,6 +122,19 @@ export function reducer(state: AppState, action: Action): AppState {
         poolCents: Math.max(0, state.poolCents - item.priceCents),
         purchases: [...state.purchases, { item, at: action.now }],
         lastSpendLabel: null,
+      };
+    }
+
+    case 'completeOnboarding': {
+      const { hourlyCents, sharePct } = action.settings;
+      if (!(hourlyCents > 0) || !(sharePct >= 1 && sharePct <= 100)) return state;
+      const item = action.item;
+      const validItem = item && item.name.trim() && item.priceCents > 0 ? item : null;
+      return {
+        ...state,
+        settings: { hourlyCents, sharePct },
+        items: validItem ? [...state.items, validItem] : state.items,
+        onboarded: true,
       };
     }
 

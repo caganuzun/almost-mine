@@ -51,6 +51,8 @@ export type AppState = {
   purchases: Purchase[];
   /** Label of the last spend, used for the friendly line until the next action. */
   lastSpendLabel: string | null;
+  /** False until the welcome flow (pay, share, first item) is done. */
+  onboarded: boolean;
 };
 
 export type Allocation = Item & {
