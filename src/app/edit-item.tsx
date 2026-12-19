@@ -21,7 +21,7 @@ export default function EditItem() {
   if (!item || !draft) {
     return (
       <View style={styles.gone}>
-        <Text style={styles.goneText}>This item isn't on your list anymore.</Text>
+        <Text style={styles.goneText}>{"This item isn't on your list anymore."}</Text>
         <Button title="Back to list" onPress={() => router.back()} />
       </View>
     );
