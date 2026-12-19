@@ -3,6 +3,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import type { ItemDraft } from '../lib/item';
+import { savePhoto } from '../lib/photoStore';
+import { newId } from '../store/AppStore';
 import { colors, fonts, radius } from '../theme';
 import { Field, ui } from './ui';
 
@@ -14,7 +16,10 @@ export function ItemForm({ draft, onChange }: Props) {
 
   async function pickPhoto() {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (!res.canceled && res.assets[0]) set({ imageUri: res.assets[0].uri });
+    if (res.canceled || !res.assets[0]) return;
+    // Keep our own copy (new name each time) so it survives the picker's cache being cleared.
+    // Replaced or removed photos are deleted by the store; unsaved picks are swept on next launch.
+    set({ imageUri: await savePhoto(res.assets[0].uri, newId()) });
   }
 
   return (
