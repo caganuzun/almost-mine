@@ -135,19 +135,26 @@ export default function Home() {
         <View style={{ gap: 8 }}>
           {alloc.map((it, i) => (
             <View key={it.id} style={styles.qrow}>
-              {it.imageUri ? (
-                <Image source={{ uri: it.imageUri }} style={styles.thumb} contentFit="cover" />
-              ) : (
-                <View style={[styles.thumb, { backgroundColor: colors.soft }]} />
-              )}
-              <View style={{ flex: 1 }}>
-                <Text style={styles.qname} numberOfLines={1}>
-                  {it.name}
-                </Text>
-                <Label>
-                  {it.pct}% · {formatMoney(it.priceCents, { whole: true })}
-                </Label>
-              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${it.name}`}
+                onPress={() => router.push({ pathname: '/edit-item', params: { id: it.id } })}
+                style={({ pressed }) => [styles.qmain, pressed && { opacity: 0.7 }]}
+              >
+                {it.imageUri ? (
+                  <Image source={{ uri: it.imageUri }} style={styles.thumb} contentFit="cover" />
+                ) : (
+                  <View style={[styles.thumb, { backgroundColor: colors.soft }]} />
+                )}
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.qname} numberOfLines={1}>
+                    {it.name}
+                  </Text>
+                  <Label>
+                    {it.pct}% · {formatMoney(it.priceCents, { whole: true })}
+                  </Label>
+                </View>
+              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Move ${it.name} up`}
@@ -223,6 +230,7 @@ const styles = StyleSheet.create({
   link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
   linkText: { fontFamily: fonts.bold, fontSize: 16, color: colors.blue },
   qrow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.tile, borderRadius: 18, padding: 8 },
+  qmain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
   thumb: { width: 48, height: 48, borderRadius: 12 },
   qname: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   mini: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
