@@ -27,6 +27,7 @@
       "expo-image",
       "expo-font",
       "expo-router",
+      "expo-notifications",
       [
         "expo-image-picker",
         {
