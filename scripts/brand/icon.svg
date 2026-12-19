@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3556EE"/><stop offset="1" stop-color="#1E3BD0"/></linearGradient></defs><rect width="1000" height="1000" fill="url(#g)"/><g transform="translate(-25 -25) scale(1.05)">
+    <defs><clipPath id="bagClip"><path d="M260 370 H740 L750 760 Q750 830 680 830 H320 Q250 830 250 760 Z"/></clipPath></defs>
+    <path d="M395 378 V300 a105 105 0 0 1 210 0 V378" fill="none" stroke="#FFFFFF" stroke-width="46" stroke-linecap="round"/>
+    <path d="M260 370 H740 L750 760 Q750 830 680 830 H320 Q250 830 250 760 Z" fill="rgba(255,255,255,0.32)"/>
+    <g clip-path="url(#bagClip)"><path d="M0 544.8 C 200 510.79999999999995, 330 578.8, 500 544.8 S 820 510.79999999999995, 1000 544.8 V1000 H0 Z" fill="#FFE27A"/></g>
+    <path d="M708 418 l10 26 26 10 -26 10 -10 26 -10 -26 -26 -10 26 -10 z" fill="#FFFFFF" transform="translate(-130 40)" opacity="0.95"/>
+  </g></svg>

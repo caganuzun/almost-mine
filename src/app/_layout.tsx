@@ -6,11 +6,16 @@ import {
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppStoreProvider } from '../store/AppStore';
 import { colors, fonts } from '../theme';
+
+// Keep the blue splash up until the fonts are ready, so there is no blank flash.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -19,6 +24,9 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
   });
+  useEffect(() => {
+    if (loaded) SplashScreen.hide();
+  }, [loaded]);
   if (!loaded) return null;
 
   return (
