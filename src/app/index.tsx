@@ -52,7 +52,9 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={[styles.app, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }]}>
         <View style={styles.top}>
-          <Text style={styles.h1}>Almost Mine</Text>
+          <Text accessibilityRole="header" style={styles.h1}>
+            Almost Mine
+          </Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable
               accessibilityRole="button"
@@ -74,7 +76,7 @@ export default function Home() {
         </View>
 
         {state.activeShift && (
-          <View style={styles.live}>
+          <View style={styles.live} accessible accessibilityLabel={`On shift. ${formatMoney(live)} to your wants so far.`}>
             <View>
               <Text style={[ui.label, { color: colors.blueSub }]}>
                 <Text style={{ color: colors.live }}>● </Text>On shift
@@ -100,7 +102,9 @@ export default function Home() {
             <View style={styles.row2}>
               <View style={styles.pct}>
                 <Label color={colors.blueSub}>Already yours</Label>
-                <Text style={styles.big}>{top.pct}%</Text>
+                <Text style={styles.big} accessibilityLabel={`${top.pct} percent`}>
+                  {top.pct}%
+                </Text>
                 <Label color={colors.blueSub}>
                   {formatMoney(top.gotCents)} of {formatMoney(top.priceCents, { whole: true })}
                 </Label>
@@ -135,8 +139,11 @@ export default function Home() {
           </View>
         ) : (
           <View style={styles.empty}>
-            <Text style={styles.msg}>Your list is empty.</Text>
-            <Label>Add something you want and start a shift.</Label>
+            <Text accessibilityRole="header" style={styles.msg}>
+              Nothing on your list yet.
+            </Text>
+            <Label>What would you buy with your next paycheck?</Label>
+            <Button title="Add something you want" onPress={() => router.push('/add-item')} style={{ alignSelf: 'stretch', marginTop: 12 }} />
           </View>
         )}
 
@@ -154,8 +161,10 @@ export default function Home() {
         </View>
 
         <View style={styles.hd}>
-          <Text style={styles.h2}>Your list</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/add-item')} style={styles.link}>
+          <Text accessibilityRole="header" style={styles.h2}>
+            Your list
+          </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Add item" onPress={() => router.push('/add-item')} style={styles.link}>
             <Text style={styles.linkText}>+ Add item</Text>
           </Pressable>
         </View>

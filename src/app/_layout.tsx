@@ -11,10 +11,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ErrorScreen } from '../components/ErrorScreen';
 import { NotificationSync } from '../components/Notifications';
 import { AppStoreProvider } from '../store/AppStore';
 import { colors, fonts } from '../theme';
 import { WidgetSync } from '../widgets/WidgetSync';
+
+// A crashed screen shows a friendly retry card instead of a blank page.
+export const ErrorBoundary = ErrorScreen;
 
 // Keep the blue splash up until the fonts are ready, so there is no blank flash.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -51,7 +55,12 @@ export default function RootLayout() {
           <Stack.Screen name="add-item" options={{ presentation: 'modal' }} />
           <Stack.Screen name="edit-item" options={{ presentation: 'modal' }} />
           <Stack.Screen name="log-spend" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="pay" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="help" />
+          <Stack.Screen name="privacy" />
+          <Stack.Screen name="terms" />
           <Stack.Screen name="log-skip" options={{ presentation: 'modal' }} />
           <Stack.Screen name="log-shift" options={{ presentation: 'modal' }} />
           <Stack.Screen name="end-shift" options={{ presentation: 'modal' }} />

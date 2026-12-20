@@ -1,0 +1,103 @@
+// In-app copies of the privacy policy, terms and help. Plain data so tests can check them
+// and the store listing can link to the same words later.
+
+export type Section = { title: string; body: string };
+
+export const LEGAL_UPDATED = 'December 20, 2026';
+
+export const PRIVACY: Section[] = [
+  {
+    title: 'The short version',
+    body: 'Almost Mine keeps your list, pay, shifts and spends on your phone. We don\u2019t have a server that stores them, we don\u2019t sell data, and there are no ads or trackers in the app.',
+  },
+  {
+    title: 'What the app stores',
+    body: 'Your hourly pay, the share you set for wants, the things on your list (name, price, photo, link and details), your shifts, spends, skips and what you bought. All of it is saved in the app\u2019s own storage on this device.',
+  },
+  {
+    title: 'Photos',
+    body: 'When you pick a photo, the app copies it into its own folder so it keeps working if you delete the original. If the app guesses what\u2019s in the photo, it does that on your phone with the system\u2019s built-in tools. The photo is not uploaded.',
+  },
+  {
+    title: 'Product links',
+    body: 'When you paste a product link, your phone opens that page directly to read its name, price and picture. The store you link to can see that request, just like when you visit it in a browser.',
+  },
+  {
+    title: 'Notifications and widget',
+    body: 'Notifications are scheduled on your phone. The home screen widget reads the next item from a shared space on your phone. Nothing goes through our servers.',
+  },
+  {
+    title: 'Subscriptions',
+    body: 'If you subscribe to Almost Mine Plus, payment is handled by the App Store or Google Play. We never see your card details.',
+  },
+  {
+    title: 'Your choices',
+    body: 'You can download a copy of your data or erase all of it at any time in Settings. Deleting the app also deletes its data from your phone.',
+  },
+  {
+    title: 'Children',
+    body: 'Almost Mine is not made for children under 13, and we don\u2019t knowingly collect anything from them.',
+  },
+  {
+    title: 'Changes',
+    body: 'If this policy changes, the app will show the new version here with a new date.',
+  },
+];
+
+export const TERMS: Section[] = [
+  {
+    title: 'What Almost Mine is',
+    body: 'Almost Mine helps you see how close you are to the things you want, based on what you tell it. It is not a bank or a wallet. It doesn\u2019t hold, move or invest money.',
+  },
+  {
+    title: 'Not financial advice',
+    body: 'The numbers are estimates from the pay, shares and spends you enter. They are not financial, tax or legal advice. Check the real numbers before you buy something.',
+  },
+  {
+    title: 'Your content',
+    body: 'Photos, names and links you add stay yours. Only add things you have the right to use.',
+  },
+  {
+    title: 'Almost Mine Plus',
+    body: 'Plus is an optional monthly subscription. The price is shown before you pay. It renews each month until you cancel, and you can cancel any time in your App Store or Google Play account settings.',
+  },
+  {
+    title: 'No guarantees',
+    body: 'We work hard to keep the app correct and running, but it is provided as is. Your data lives on your phone, so a lost or reset phone can mean lost data. Use Download my data to keep a copy.',
+  },
+  {
+    title: 'Changes',
+    body: 'We may update these terms. The app will show the new version here with a new date.',
+  },
+];
+
+export const FAQ: Section[] = [
+  {
+    title: 'How does my item fill up?',
+    body: 'While a shift runs, your share for wants is added every second. That money goes to the first item on your list. When it\u2019s full, the rest flows to the next one.',
+  },
+  {
+    title: 'What is the share for wants?',
+    body: 'The part of your pay you\u2019re happy to spend on fun things. Rent and bills come out of the rest. You can change it any time under Your pay.',
+  },
+  {
+    title: 'I forgot to start a shift.',
+    body: 'No problem. Tap Add past shift on the home screen and enter when you started and finished.',
+  },
+  {
+    title: 'What does Log spend do?',
+    body: 'If you spend some of the money you set aside, log it and your progress updates honestly. I skipped it does the opposite: the price of something you passed on goes to your list.',
+  },
+  {
+    title: 'How do I change the order?',
+    body: 'Use the up and down arrows next to each item in Your list. Money always goes to the top one first.',
+  },
+  {
+    title: 'Does Almost Mine move my money?',
+    body: 'No. It only does the math. Your money stays in your own bank account.',
+  },
+  {
+    title: 'Is my data backed up?',
+    body: 'Everything is on this phone only. Use Download my data in Settings to save a copy.',
+  },
+];

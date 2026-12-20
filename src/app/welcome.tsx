@@ -202,6 +202,19 @@ export default function Welcome() {
         ) : null}
 
         <Button title={step === 0 ? "Let's go" : step === 1 ? 'Next' : 'Start filling it'} onPress={next} />
+        {step === 0 && (
+          <Text style={styles.legal}>
+            By going on you agree to the{' '}
+            <Text accessibilityRole="link" style={styles.legalLink} onPress={() => router.push('/terms')}>
+              Terms
+            </Text>{' '}
+            and{' '}
+            <Text accessibilityRole="link" style={styles.legalLink} onPress={() => router.push('/privacy')}>
+              Privacy policy
+            </Text>
+            .
+          </Text>
+        )}
         {step === 2 && (
           <Pressable accessibilityRole="button" onPress={() => finish(false)} style={styles.skip}>
             <Text style={styles.skipText}>I will add one later</Text>
@@ -213,6 +226,8 @@ export default function Welcome() {
 }
 
 const styles = StyleSheet.create({
+  legal: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 19, color: colors.sub, textAlign: 'center', paddingHorizontal: 12 },
+  legalLink: { fontFamily: fonts.bold, color: colors.blue },
   app: { paddingHorizontal: 16, gap: 12, maxWidth: 430, width: '100%', alignSelf: 'center', flexGrow: 1 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   back: { width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },

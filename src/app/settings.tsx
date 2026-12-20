@@ -1,20 +1,24 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { NotifySettingsRow } from '../components/Notifications';
-import { Sheet } from '../components/Sheet';
-import { Button, Field, ui } from '../components/ui';
-import { parseDollars } from '../lib/money';
+import { NotifySettingsRow, useNotifyStatus } from '../components/Notifications';
+import { Group, Page, pageStyles, Row } from '../components/Page';
+import { Button, ui } from '../components/ui';
+import { appVersion, openFeedback, SUPPORT_EMAIL } from '../lib/appInfo';
+import { buildExport } from '../lib/exportData';
+import { formatMoney } from '../lib/money';
+import { PLUS_PERIOD, PLUS_PRICE } from '../lib/plus';
+import { saveExport } from '../lib/saveExport';
 import { useAppStore } from '../store/AppStore';
-import { colors, fonts } from '../theme';
+import { colors } from '../theme';
 
 export default function Settings() {
   const { state, dispatch } = useAppStore();
-  const [rate, setRate] = useState((state.settings.hourlyCents / 100).toString());
-  const [share, setShare] = useState(state.settings.sharePct.toString());
-  const [error, setError] = useState<string | null>(null);
   const [confirmErase, setConfirmErase] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const { hourlyCents, sharePct } = state.settings;
+  const notify = useNotifyStatus();
 
   function erase() {
     dispatch({ type: 'reset' });
@@ -23,44 +27,72 @@ export default function Settings() {
     router.replace('/welcome');
   }
 
-  const footer = confirmErase ? (
-    <View style={{ gap: 10, marginTop: 12 }}>
-      <Text style={[ui.label, { fontSize: 15 }]}>This erases your list, shifts and history on this phone. It can&apos;t be undone.</Text>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button title="Yes, erase all" onPress={erase} style={{ flex: 1, backgroundColor: colors.sub }} />
-        <Button title="Keep it" kind="secondary" onPress={() => setConfirmErase(false)} style={{ flex: 1 }} />
-      </View>
-    </View>
-  ) : (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => setConfirmErase(true)}
-      style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 12 }}
-    >
-      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.sub }}>Erase all my data</Text>
-    </Pressable>
-  );
-
-  function save() {
-    const hourlyCents = parseDollars(rate);
-    const sharePct = Math.round(Number(share));
-    if (!hourlyCents) return setError('Add your hourly pay, like 18.50.');
-    if (!(sharePct >= 1 && sharePct <= 100)) return setError('Pick a share between 1 and 100.');
-    dispatch({ type: 'updateSettings', settings: { hourlyCents, sharePct }, now: Date.now() });
-    router.back();
+  async function download() {
+    setNote(null);
+    try {
+      await saveExport(buildExport(state, Date.now()));
+    } catch {
+      setNote('Couldn\u2019t save the file. Try again in a moment.');
+    }
   }
 
   return (
-    <Sheet title="Your pay" submitTitle="Save" onSubmit={save} error={error} footer={footer}>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Field label="Hourly pay ($)" keyboardType="decimal-pad" value={rate} onChangeText={setRate} />
+    <Page title="Settings">
+      <Group title="Your pay">
+        <Row
+          first
+          label="Hourly pay"
+          value={`${formatMoney(hourlyCents)}/hr`}
+          onPress={() => router.push('/pay')}
+          hint="Change your hourly pay and share"
+        />
+        <Row label="Share for wants" value={`${sharePct}%`} onPress={() => router.push('/pay')} />
+      </Group>
+
+      {notify.permission === 'unsupported' ? null : (
+        <View style={[ui.tile, { gap: 10 }]}>
+          <NotifySettingsRow />
         </View>
-        <View style={{ flex: 1 }}>
-          <Field label="Share for wants (%)" keyboardType="number-pad" value={share} onChangeText={setShare} />
+      )}
+
+      <Group title="Almost Mine Plus">
+        <Row first label={'See what\u2019s in Plus'} value={`${PLUS_PRICE}/${PLUS_PERIOD}`} onPress={() => router.push('/plus')} />
+      </Group>
+
+      <Group title="Help">
+        <Row first label="Questions and answers" onPress={() => router.push('/help')} />
+        {SUPPORT_EMAIL ? (
+          <Row
+            label="Send feedback"
+            onPress={openFeedback}
+          />
+        ) : null}
+      </Group>
+
+      <Group title="Privacy">
+        <Row first label="Privacy policy" onPress={() => router.push('/privacy')} />
+        <Row label="Terms of use" onPress={() => router.push('/terms')} />
+        <Row label="Download my data" onPress={download} hint="Saves a copy of everything as a file" />
+      </Group>
+      {note ? <Text style={pageStyles.note}>{note}</Text> : null}
+
+      {confirmErase ? (
+        <View style={[ui.tile, { gap: 10 }]}>
+          <Text style={[ui.label, { fontSize: 15 }]}>
+            This erases your list, shifts and history on this phone. It can&apos;t be undone.
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Yes, erase all" onPress={erase} style={{ flex: 1, backgroundColor: colors.sub }} />
+            <Button title="Keep it" kind="secondary" onPress={() => setConfirmErase(false)} style={{ flex: 1, backgroundColor: colors.soft }} />
+          </View>
         </View>
-      </View>
-      <NotifySettingsRow />
-    </Sheet>
+      ) : (
+        <Group>
+          <Row first tone="quiet" label="Erase all my data" onPress={() => setConfirmErase(true)} />
+        </Group>
+      )}
+
+      <Text style={pageStyles.note}>Almost Mine {appVersion()}</Text>
+    </Page>
   );
 }
