@@ -9,6 +9,7 @@ export const initialState: AppState = {
   activeShift: null,
   shifts: [],
   spends: [],
+  skips: [],
   purchases: [],
   lastSpendLabel: null,
   onboarded: false,
@@ -16,7 +17,16 @@ export const initialState: AppState = {
 
 export type Action =
   | { type: 'startShift'; now: number }
-  | { type: 'endShift'; now: number }
+  /** `minutes` lets the user fix the length before saving (forgot to clock out). */
+  | { type: 'endShift'; now: number; minutes?: number }
+  /** Drop a shift that was started by mistake. Nothing is earned. */
+  | { type: 'discardShift' }
+  /** Add a shift that already happened, ending now. Uses the current pay and share. */
+  | { type: 'logPastShift'; minutes: number; now: number }
+  | { type: 'logSkip'; id: string; label: string; amountCents: number; now: number }
+  | { type: 'moveItemToTop'; id: string }
+  /** Erase everything and start the welcome flow again. */
+  | { type: 'reset' }
   | { type: 'logSpend'; id: string; label: string; amountCents: number; now: number }
   | { type: 'addItem'; item: Item }
   | { type: 'updateItem'; id: string; changes: Partial<Pick<Item, 'name' | 'priceCents' | 'imageUri' | 'link' | 'details'>> }
@@ -39,15 +49,21 @@ export function migrate(saved: Partial<AppState>): AppState {
   return state;
 }
 
-function closeShift(state: AppState, now: number): AppState {
+/** Longest shift we accept, typed or timed. */
+export const MAX_SHIFT_MINUTES = 24 * 60;
+
+function closeShift(state: AppState, now: number, minutes?: number): AppState {
   const s = state.activeShift;
   if (!s) return state;
-  const earnedCents = shiftEarnedCents(s, now);
+  // A corrected length moves the start, the end stays "now".
+  const fixed = minutes !== undefined && minutes > 0 && minutes <= MAX_SHIFT_MINUTES;
+  const startedAt = fixed ? now - Math.round(minutes) * 60_000 : s.startedAt;
+  const earnedCents = shiftEarnedCents({ ...s, startedAt }, now);
   return {
     ...state,
     activeShift: null,
     poolCents: state.poolCents + earnedCents,
-    shifts: [...state.shifts, { ...s, endedAt: now, earnedCents }],
+    shifts: [...state.shifts, { ...s, startedAt, endedAt: now, earnedCents }],
   };
 }
 
@@ -69,7 +85,41 @@ export function reducer(state: AppState, action: Action): AppState {
       };
 
     case 'endShift':
-      return { ...closeShift(state, action.now), lastSpendLabel: null };
+      return { ...closeShift(state, action.now, action.minutes), lastSpendLabel: null };
+
+    case 'discardShift':
+      return { ...state, activeShift: null };
+
+    case 'logPastShift': {
+      const mins = Math.round(action.minutes);
+      if (!(mins > 0 && mins <= MAX_SHIFT_MINUTES)) return state;
+      const shift = {
+        startedAt: action.now - mins * 60_000,
+        hourlyCents: state.settings.hourlyCents,
+        sharePct: state.settings.sharePct,
+      };
+      const earnedCents = shiftEarnedCents(shift, action.now);
+      return {
+        ...state,
+        poolCents: state.poolCents + earnedCents,
+        shifts: [...state.shifts, { ...shift, endedAt: action.now, earnedCents }],
+        lastSpendLabel: null,
+      };
+    }
+
+    case 'logSkip': {
+      if (!(action.amountCents > 0)) return state;
+      const label = action.label.trim() || 'A treat';
+      return {
+        ...state,
+        poolCents: state.poolCents + action.amountCents,
+        skips: [...state.skips, { id: action.id, label, amountCents: action.amountCents, at: action.now }],
+        lastSpendLabel: null,
+      };
+    }
+
+    case 'reset':
+      return { ...initialState };
 
     case 'logSpend': {
       if (!(action.amountCents > 0)) return state;
@@ -112,6 +162,14 @@ export function reducer(state: AppState, action: Action): AppState {
       const items = [...state.items];
       [items[from], items[to]] = [items[to], items[from]];
       return { ...state, items, lastSpendLabel: null };
+    }
+
+    case 'moveItemToTop': {
+      const from = state.items.findIndex((i) => i.id === action.id);
+      if (from <= 0) return state;
+      const items = [...state.items];
+      const [it] = items.splice(from, 1);
+      return { ...state, items: [it, ...items], lastSpendLabel: null };
     }
 
     case 'markBought': {

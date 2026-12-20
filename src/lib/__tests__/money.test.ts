@@ -10,9 +10,15 @@ describe('parseDollars', () => {
     ['4.50', 450],
     ['$1,200.99', 120099],
     ['.5', 50],
+    ['12,50', 1250],
+    ['4,5', 450],
+    ['1,200', 120000],
+    ['1.200,50', 120050],
+    ['1,200.50', 120050],
+    ['1.200.000', 120000000],
   ])('%s -> %d cents', (input, cents) => expect(parseDollars(input)).toBe(cents));
 
-  it.each(['', 'abc', '1.234', '-5', '1.2.3'])('rejects %p', (input) => expect(parseDollars(input)).toBeNull());
+  it.each(['', 'abc', '1.234', '-5', '1.2.3', '12,345,6', '1,2,3'])('rejects %p', (input) => expect(parseDollars(input)).toBeNull());
 });
 
 describe('formatMoney', () => {

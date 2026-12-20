@@ -15,7 +15,7 @@ import { colors, fonts } from '../theme';
 /** One wish in full: the photo filling up, what it is, and where to get it. */
 export default function ItemDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state } = useAppStore();
+  const { state, dispatch } = useAppStore();
   const insets = useSafeAreaInsets();
   const now = useTicker(!!state.activeShift);
   const [showHours, setShowHours] = useState(false);
@@ -90,6 +90,19 @@ export default function ItemDetail() {
         </View>
 
         {it.pct >= 100 ? <ShareCardButton item={it} settings={state.settings} /> : null}
+
+        {idx > 0 ? (
+          <Button
+            title="Fill this first"
+            kind="secondary"
+            accessibilityLabel={`Move ${it.name} to the top of your list`}
+            onPress={() => {
+              dispatch({ type: 'moveItemToTop', id: it.id });
+              setNote(null);
+            }}
+            style={{ minHeight: 52 }}
+          />
+        ) : null}
 
         <Tile style={{ gap: 10 }}>
           <Text style={styles.h2}>What it is</Text>

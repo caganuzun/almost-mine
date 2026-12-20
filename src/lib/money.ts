@@ -2,9 +2,22 @@ import type { ActiveShift, Allocation, Item, Settings } from './types';
 
 const HOUR_MS = 3_600_000;
 
-/** Parse a user-typed dollar amount ("12", "12.5", "$1,200.99") into cents. Returns null if invalid. */
+/**
+ * Parse a user-typed dollar amount into cents. Returns null if invalid.
+ * Takes "12", "12.5", "$1,200.99" and also comma decimals from other keyboards: "12,50", "1.200,50".
+ */
 export function parseDollars(input: string): number | null {
-  const clean = input.replace(/[$,\s]/g, '');
+  let clean = input.replace(/[$\s]/g, '');
+  const comma = clean.lastIndexOf(',');
+  const dot = clean.lastIndexOf('.');
+  if (comma > -1 && dot > -1) {
+    // Both used: the last one is the decimal mark.
+    clean = comma > dot ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
+  } else if (comma > -1) {
+    clean = /^\d{1,3}(,\d{3})+$/.test(clean) ? clean.replace(/,/g, '') : clean.replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3}){2,}$/.test(clean)) {
+    clean = clean.replace(/\./g, '');
+  }
   if (!/^\d+(\.\d{0,2})?$/.test(clean) && !/^\.\d{1,2}$/.test(clean)) return null;
   const cents = Math.round(parseFloat(clean) * 100);
   return Number.isFinite(cents) ? cents : null;

@@ -45,6 +45,14 @@ export type Spend = {
   at: number;
 };
 
+/** Something the user chose not to buy. Its price goes to their list. */
+export type Skip = {
+  id: string;
+  label: string;
+  amountCents: number;
+  at: number;
+};
+
 export type Purchase = {
   item: Item;
   at: number;
@@ -60,6 +68,8 @@ export type AppState = {
   activeShift: ActiveShift | null;
   shifts: Shift[];
   spends: Spend[];
+  /** Things skipped on purpose ("I skipped it"); each one adds to the pool. */
+  skips: Skip[];
   purchases: Purchase[];
   /** Label of the last spend, used for the friendly line until the next action. */
   lastSpendLabel: string | null;
