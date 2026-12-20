@@ -1,0 +1,133 @@
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { Section } from '../lib/legal';
+import { colors, fonts, radius } from '../theme';
+
+/** A full screen with a back button and a title, for settings and the info pages. */
+export function Page({ title, children }: { title: string; children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }]}>
+        <View style={styles.top}>
+          <BackButton />
+          <Text accessibilityRole="header" style={styles.h1} numberOfLines={1}>
+            {title}
+          </Text>
+          <View style={{ width: 44 }} />
+        </View>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+export function BackButton() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      hitSlop={8}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      style={styles.icon}
+    >
+      <Text style={styles.iconText}>‹</Text>
+    </Pressable>
+  );
+}
+
+/** A white group of rows, like the grouped lists in iOS Settings. */
+export function Group({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 8 }}>
+      {title ? (
+        <Text accessibilityRole="header" style={styles.groupTitle}>
+          {title}
+        </Text>
+      ) : null}
+      <View style={styles.group}>{children}</View>
+    </View>
+  );
+}
+
+type RowProps = {
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  first?: boolean;
+  tone?: 'normal' | 'quiet';
+  hint?: string;
+};
+
+export function Row({ label, value, onPress, first, tone = 'normal', hint }: RowProps) {
+  const content = (
+    <>
+      <Text style={[styles.rowLabel, tone === 'quiet' && { color: colors.sub }]}>{label}</Text>
+      <View style={styles.rowEnd}>
+        {value ? <Text style={styles.rowValue}>{value}</Text> : null}
+        {onPress ? <Text style={styles.chev}>›</Text> : null}
+      </View>
+    </>
+  );
+  const style = [styles.row, !first && styles.rowLine];
+  if (!onPress) {
+    return (
+      <View style={style} accessible accessibilityLabel={value ? `${label}, ${value}` : label}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : label}
+      accessibilityHint={hint}
+      onPress={onPress}
+      style={({ pressed }) => [...style, pressed && { backgroundColor: colors.soft }]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+/** Headed paragraphs for the privacy policy, terms and FAQ. */
+export function Sections({ sections }: { sections: Section[] }) {
+  return (
+    <View style={styles.group}>
+      {sections.map((s, i) => (
+        <View key={s.title} style={[styles.section, i > 0 && styles.rowLine]}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            {s.title}
+          </Text>
+          <Text style={styles.sectionBody}>{s.body}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export const pageStyles = StyleSheet.create({
+  note: { fontFamily: fonts.medium, fontSize: 13, color: colors.sub, textAlign: 'center', paddingHorizontal: 8 },
+});
+
+const styles = StyleSheet.create({
+  body: { paddingHorizontal: 16, gap: 16, maxWidth: 430, width: '100%', alignSelf: 'center' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
+  h1: { flex: 1, textAlign: 'center', fontFamily: fonts.extrabold, fontSize: 20, letterSpacing: -0.4, color: colors.ink },
+  icon: { width: 44, height: 44, borderRadius: 999, backgroundColor: colors.tile, alignItems: 'center', justifyContent: 'center' },
+  iconText: { fontFamily: fonts.bold, fontSize: 26, color: colors.ink, marginTop: -3 },
+  groupTitle: { fontFamily: fonts.semibold, fontSize: 13, color: colors.sub, paddingHorizontal: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
+  group: { backgroundColor: colors.tile, borderRadius: radius.tile, overflow: 'hidden' },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
+  rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  rowLabel: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
+  rowEnd: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rowValue: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub },
+  chev: { fontFamily: fonts.bold, fontSize: 22, color: '#9AA3B5', marginTop: -2 },
+  section: { padding: 16, gap: 6 },
+  sectionTitle: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
+  sectionBody: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, color: colors.sub },
+});
