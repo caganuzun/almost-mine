@@ -25,12 +25,16 @@ export type Settings = {
   hourlyCents: number;
   /** Share of pay that goes to wants, 1..100. */
   sharePct: number;
+  /** How long the last planned shift was, to pre-fill the next one. */
+  shiftMinutes?: number;
 };
 
 export type ActiveShift = {
   startedAt: number;
   hourlyCents: number;
   sharePct: number;
+  /** Planned end. The timer stops here on its own, in case the user forgets to end it. */
+  endsAt?: number;
 };
 
 export type Shift = ActiveShift & {

@@ -8,9 +8,10 @@ import { FillPhoto } from '../components/FillPhoto';
 import { FLOATING_BAR_SPACE, FloatingBar } from '../components/FloatingBar';
 import { NotifyOffer } from '../components/Notifications';
 import { ShareCardButton } from '../components/ShareCard';
-import { Button, Chip, CircleAction, Icon, PillAvatar, PillBar, PillIcon, PlusPill } from '../components/ui';
+import { Button, CircleAction, Icon, PillAvatar, PillBar, PillIcon, PlusPill } from '../components/ui';
 import { boughtToast, progressLine } from '../lib/copy';
 import { allocate, formatMoney, hoursLeft, shiftEarnedCents, startOfDay } from '../lib/money';
+import { addNeedsPlus } from '../lib/plus';
 import type { Allocation } from '../lib/types';
 import { useAccount } from '../store/Account';
 import { useAppStore, useTicker } from '../store/AppStore';
@@ -25,6 +26,10 @@ export default function Home() {
   const [showHours, setShowHours] = useState(false);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [toast, flash] = useToast();
+  // Where the big card ends in the scroll content; past it, today's total moves to the top right.
+  const [cardEnd, setCardEnd] = useState<number | null>(null);
+  const [innerY, setInnerY] = useState(0);
+  const [pastCard, setPastCard] = useState(false);
 
   const live = state.activeShift ? shiftEarnedCents(state.activeShift, now) : 0;
   const alloc = useMemo(() => allocate(state.poolCents + live, state.items), [state.poolCents, live, state.items]);
@@ -42,8 +47,15 @@ export default function Home() {
       // Lets the user check the time (or drop an accidental timer) before saving.
       router.push('/end-shift');
     } else {
-      dispatch({ type: 'startShift', now: Date.now() });
+      // Confirm today's pay and how long the shift runs, so the timer can stop by itself.
+      router.push('/start-shift');
     }
+  }
+
+  // More than one item is a Plus feature, so "+" shows Plus once the free list is full.
+  function addItem() {
+    if (addNeedsPlus(state.items.length)) router.push({ pathname: '/plus', params: { from: 'add' } });
+    else router.push('/add-item');
   }
 
   function bought() {
@@ -61,8 +73,13 @@ export default function Home() {
   const initial = (account.session?.user?.email ?? 'A').slice(0, 1).toUpperCase();
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.night }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: colors.sheet }}>
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1 }}
+        style={{ flex: 1 }}
+        scrollEventThrottle={32}
+        onScroll={(e) => setPastCard(cardEnd !== null && e.nativeEvent.contentOffset.y > innerY + cardEnd)}
+      >
         {/* Top panel: pills, item strip, the big card and the round actions. */}
         <View style={[styles.panelTop, { paddingTop: insets.top + 10 }]}>
           <View style={styles.inner}>
@@ -73,7 +90,7 @@ export default function Home() {
                   label={showHours ? 'Show money' : 'Show work hours still to go'}
                   onPress={() => setShowHours((v) => !v)}
                 />
-                <PillIcon icon="add" label="Add item" onPress={() => router.push('/add-item')} />
+                <PillIcon icon="add" label="Add item" onPress={addItem} />
               </PillBar>
               <PillBar>
                 <PillIcon icon="time-outline" label="History" onPress={() => router.navigate('/history')} />
@@ -107,7 +124,7 @@ export default function Home() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Add item"
-              onPress={() => router.push('/add-item')}
+              onPress={addItem}
               style={styles.tabOff}
             >
               <View style={[styles.tile, { backgroundColor: colors.soft }]}>
@@ -116,12 +133,13 @@ export default function Home() {
             </Pressable>
           </ScrollView>
 
-          <View style={styles.inner}>
+          <View style={styles.inner} onLayout={(e) => setInnerY(e.nativeEvent.layout.y)}>
             {shown ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${shown.name}`}
                 onPress={() => openItem(shown)}
+                onLayout={(e) => setCardEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
                 style={({ pressed }) => [styles.card, shownIndex === 0 && { borderTopLeftRadius: 10 }, pressed && { opacity: 0.9 }]}
               >
                 <View style={styles.cardText}>
@@ -193,7 +211,6 @@ export default function Home() {
               <Text accessibilityRole="header" style={styles.h2}>
                 Your list
               </Text>
-              <Chip title={today > 0 ? `+${formatMoney(today)} today` : 'Add'} icon={today > 0 ? undefined : 'add'} onPress={() => (today > 0 ? router.navigate('/history') : router.push('/add-item'))} />
             </View>
 
             {alloc.length === 0 ? <Text style={styles.rowSub}>Things you add show up here, in the order they fill.</Text> : null}
@@ -262,6 +279,17 @@ export default function Home() {
         </View>
       </ScrollView>
 
+      {today > 0 && pastCard ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${formatMoney(today)} earned today. Open history`}
+          onPress={() => router.navigate('/history')}
+          style={[styles.todayFloat, { top: insets.top + 10 }]}
+        >
+          <PlusPill>{`+${formatMoney(today)} today`}</PlusPill>
+        </Pressable>
+      ) : null}
+
       {toast && (
         <View style={[styles.toast, { bottom: insets.bottom + FLOATING_BAR_SPACE }]} accessibilityLiveRegion="polite">
           <Text style={styles.toastText}>{toast}</Text>
@@ -277,19 +305,18 @@ const TILE_ON = 66;
 
 const styles = StyleSheet.create({
   inner: { paddingHorizontal: 20, maxWidth: 480, width: '100%', alignSelf: 'center' },
-  panelTop: {
-    backgroundColor: colors.sheet,
-    borderBottomLeftRadius: 44,
-    borderBottomRightRadius: 44,
-    paddingBottom: 30,
-  },
-  panelBottom: {
-    backgroundColor: colors.sheet,
-    borderTopLeftRadius: 44,
-    borderTopRightRadius: 44,
-    marginTop: 5,
-    flexGrow: 1,
-    paddingTop: 30,
+  // One continuous sheet: the list follows the round actions with no gap.
+  panelTop: { backgroundColor: colors.sheet, paddingBottom: 8 },
+  panelBottom: { backgroundColor: colors.sheet, flexGrow: 1, paddingTop: 22 },
+  todayFloat: {
+    position: 'absolute',
+    right: 20,
+    borderRadius: 999,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   pills: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginBottom: 16 },
   strip: { paddingHorizontal: 20, alignItems: 'flex-end', gap: 10 },

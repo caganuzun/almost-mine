@@ -15,3 +15,11 @@ export const PLUS_FEATURES = [
   'Price drop alerts',
   'Monthly summary',
 ];
+
+/** Items the free plan holds. Not enforced while Plus is not on sale. */
+export const FREE_ITEM_LIMIT = 1;
+
+/** Adding one more item is a Plus feature once the free list is full. */
+export function addNeedsPlus(itemCount: number): boolean {
+  return itemCount >= FREE_ITEM_LIMIT;
+}

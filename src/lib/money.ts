@@ -37,7 +37,9 @@ export function wantsPerHourCents(s: Pick<Settings, 'hourlyCents' | 'sharePct'>)
 
 /** Cents earned for wants during a shift, floored to whole cents. */
 export function shiftEarnedCents(shift: ActiveShift, now: number): number {
-  const ms = Math.max(0, now - shift.startedAt);
+  // Nothing is earned after the planned end, even if the app was closed then.
+  const end = shift.endsAt ? Math.min(now, shift.endsAt) : now;
+  const ms = Math.max(0, end - shift.startedAt);
   return Math.floor((wantsPerHourCents(shift) * ms) / HOUR_MS);
 }
 
