@@ -8,9 +8,10 @@ import { FillPhoto } from '../components/FillPhoto';
 import { NotifyOffer } from '../components/Notifications';
 import { ShareCardButton } from '../components/ShareCard';
 import { Button, Label, Tile, ui } from '../components/ui';
-import { boughtToast, progressLine, shiftEndToast } from '../lib/copy';
+import { boughtToast, progressLine } from '../lib/copy';
 import { allocate, formatMoney, hoursLeft, shiftEarnedCents, startOfDay } from '../lib/money';
 import { useAppStore, useTicker } from '../store/AppStore';
+import { useToast } from '../store/toast';
 import { colors, fonts, radius } from '../theme';
 
 export default function Home() {
@@ -18,7 +19,7 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const now = useTicker(!!state.activeShift);
   const [showHours, setShowHours] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, flash] = useToast();
 
   const live = state.activeShift ? shiftEarnedCents(state.activeShift, now) : 0;
   const alloc = useMemo(() => allocate(state.poolCents + live, state.items), [state.poolCents, live, state.items]);
@@ -29,15 +30,10 @@ export default function Home() {
     return state.shifts.filter((s) => s.endedAt >= from).reduce((sum, s) => sum + s.earnedCents, 0) + live;
   }, [state.shifts, live, now]);
 
-  function flash(text: string) {
-    setToast(text);
-    setTimeout(() => setToast((t) => (t === text ? null : t)), 3200);
-  }
-
   function toggleShift() {
     if (state.activeShift) {
-      dispatch({ type: 'endShift', now: Date.now() });
-      flash(shiftEndToast(formatMoney(live)));
+      // Lets the user check the time (or drop an accidental timer) before saving.
+      router.push('/end-shift');
     } else {
       dispatch({ type: 'startShift', now: Date.now() });
     }
@@ -150,6 +146,12 @@ export default function Home() {
           <Button title={state.activeShift ? 'End shift' : 'Start shift'} onPress={toggleShift} style={{ flex: 2 }} />
           <Button title="Log spend" kind="secondary" onPress={() => router.push('/log-spend')} style={{ flex: 1 }} />
         </View>
+        <View style={styles.actions2}>
+          <Button title="I skipped it" kind="secondary" onPress={() => router.push('/log-skip')} style={{ flex: 1, minHeight: 50 }} />
+          {!state.activeShift && (
+            <Button title="Add past shift" kind="secondary" onPress={() => router.push('/log-shift')} style={{ flex: 1, minHeight: 50 }} />
+          )}
+        </View>
 
         <View style={styles.hd}>
           <Text style={styles.h2}>Your list</Text>
@@ -251,6 +253,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  actions2: { flexDirection: 'row', gap: 10 },
   doneActions: { flexDirection: 'row', gap: 10, marginTop: 10 },
   hd: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, paddingHorizontal: 4 },
   h2: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },

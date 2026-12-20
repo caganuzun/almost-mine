@@ -115,15 +115,22 @@ describe('monthTotals', () => {
       workedMs: 11.5 * 3_600_000,
       earnedCents: 4600,
       spentCents: 1500,
+      skippedCents: 0,
       bought: 1,
     });
   });
 });
 
 describe('monthLine', () => {
-  const base = { workedMs: 0, earnedCents: 0, spentCents: 0, bought: 0 };
+  const base = { workedMs: 0, earnedCents: 0, spentCents: 0, skippedCents: 0, bought: 0 };
   it('celebrates purchases first', () => expect(monthLine({ ...base, bought: 2, earnedCents: 100 })).toMatch(/2 things/));
   it('mentions earnings', () => expect(monthLine({ ...base, earnedCents: 4600 })).toMatch(/\$46\.00/));
+  it('mentions skipped things', () => expect(monthLine({ ...base, skippedCents: 600 })).toMatch(/Skipping things sent \$6\.00/));
+  it('lists skips as plus entries', () => {
+    const e = historyEntries({ shifts: [], spends: [], purchases: [], skips: [{ id: 'a', label: 'Coffee', amountCents: 600, at: 5 }] });
+    expect(e).toEqual([{ kind: 'skip', key: 'skip-a', at: 5, label: 'Coffee', amountCents: 600 }]);
+    expect(monthTotals(e, 5).skippedCents).toBe(600);
+  });
   it('stays upbeat with only spends', () => expect(monthLine({ ...base, spentCents: 900 })).toMatch(/Fresh month/));
   it('never uses guilt words', () => {
     for (const t of [base, { ...base, spentCents: 1 }, { ...base, earnedCents: 1 }, { ...base, bought: 1 }]) {

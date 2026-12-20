@@ -17,3 +17,17 @@ export function shiftEndToast(earned: string): string {
 export function boughtToast(itemName: string, nextName: string | undefined): string {
   return `Enjoy your ${itemName}. Next up: ${nextName ?? 'add something new'}.`;
 }
+
+export function skipToast(amount: string, itemName: string | undefined, pct: number | undefined): string {
+  if (!itemName || pct === undefined) return `Nice. ${amount} is waiting for your next want.`;
+  return `Nice. ${amount} went to ${itemName}. It is ${pct}% yours now.`;
+}
+
+export function pastShiftToast(earned: string): string {
+  return `Shift added. +${earned} went to your list.`;
+}
+
+/** Shown when the timer says the shift ran very long, in case they forgot to stop it. */
+export function longShiftNote(minutes: number): string | null {
+  return minutes > 14 * 60 ? 'That was a long one. If you forgot to tap End shift, fix the time here.' : null;
+}

@@ -52,6 +52,9 @@ export default function RootLayout() {
           <Stack.Screen name="edit-item" options={{ presentation: 'modal' }} />
           <Stack.Screen name="log-spend" options={{ presentation: 'modal' }} />
           <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="log-skip" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="log-shift" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="end-shift" options={{ presentation: 'modal' }} />
         </Stack>
       </AppStoreProvider>
     </SafeAreaProvider>

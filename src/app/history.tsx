@@ -98,6 +98,12 @@ function Row({ entry: e, now, first }: { entry: HistoryEntry; now: number; first
     detail = formatClock(e.at);
     amount = formatMoney(e.amountCents);
     amountColor = colors.sub;
+  } else if (e.kind === 'skip') {
+    dot = colors.blue;
+    title = `Skipped: ${e.label}`;
+    detail = formatClock(e.at);
+    amount = `+${formatMoney(e.amountCents)}`;
+    amountColor = colors.blue;
   } else {
     dot = colors.done;
     title = e.name;

@@ -23,6 +23,13 @@ export type HistoryEntry =
       amountCents: number;
     }
   | {
+      kind: 'skip';
+      key: string;
+      at: number;
+      label: string;
+      amountCents: number;
+    }
+  | {
       kind: 'purchase';
       key: string;
       at: number;
@@ -38,10 +45,13 @@ export type MonthTotals = {
   earnedCents: number;
   /** Spends the user logged. */
   spentCents: number;
+  /** Things the user skipped on purpose; their price went to the list. */
+  skippedCents: number;
   bought: number;
 };
 
 type Source = Pick<AppState, 'shifts' | 'spends' | 'purchases'> & {
+  skips?: AppState['skips'];
   activeShift?: ActiveShift | null;
 };
 
@@ -81,6 +91,8 @@ export function historyEntries(state: Source, live?: { now: number; earnedCents:
       label: s.label,
       amountCents: s.amountCents,
     });
+  for (const s of state.skips ?? [])
+    out.push({ kind: 'skip', key: `skip-${s.id}`, at: s.at, label: s.label, amountCents: s.amountCents });
   state.purchases.forEach((p, i) =>
     out.push({
       kind: 'purchase',
@@ -153,6 +165,7 @@ export function monthTotals(entries: HistoryEntry[], now: number): MonthTotals {
     workedMs: 0,
     earnedCents: 0,
     spentCents: 0,
+    skippedCents: 0,
     bought: 0,
   };
   for (const e of entries) {
@@ -161,6 +174,7 @@ export function monthTotals(entries: HistoryEntry[], now: number): MonthTotals {
       t.workedMs += (e.endedAt ?? e.at) - e.startedAt;
       t.earnedCents += e.earnedCents;
     } else if (e.kind === 'spend') t.spentCents += e.amountCents;
+    else if (e.kind === 'skip') t.skippedCents += e.amountCents;
     else t.bought += 1;
   }
   return t;
@@ -176,6 +190,9 @@ export function monthLine(t: MonthTotals): string {
     return t.bought === 1
       ? 'One thing on your list is already yours this month.'
       : `${t.bought} things on your list became yours this month.`;
+  if (t.earnedCents > 0 && t.skippedCents > 0)
+    return `Your shifts sent ${formatMoney(t.earnedCents)} toward your list, and skipping things added ${formatMoney(t.skippedCents)}.`;
+  if (t.skippedCents > 0) return `Skipping things sent ${formatMoney(t.skippedCents)} toward your list. Nice.`;
   if (t.earnedCents > 0) return `Your shifts sent ${formatMoney(t.earnedCents)} toward your list. Nice.`;
   if (t.spentCents > 0) return 'Fresh month, fresh start. One shift gets things moving.';
   return 'Nothing here yet. Your first shift will show up here.';
