@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -7,11 +8,25 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FillPhoto } from '../components/FillPhoto';
 import { ShareCardButton } from '../components/ShareCard';
 import { BackButton } from '../components/Page';
-import { Button, Chip, Label, PillBar, PillIcon, PlusPill, Tile } from '../components/ui';
+import { Button, CircleAction, Icon, type IconName, Label, PillBar, PillIcon, Segmented, Tile } from '../components/ui';
 import { allocate, formatMoney, hoursLeft, shiftEarnedCents } from '../lib/money';
 import { shopLinks } from '../lib/productPage';
 import { useAppStore, useTicker } from '../store/AppStore';
 import { colors, fonts } from '../theme';
+
+type Mode = 'money' | 'pct' | 'hours';
+const VIEWS: readonly Mode[] = ['money', 'pct', 'hours'];
+
+function Tag({ icon, text }: { icon: IconName; text: string }) {
+  return (
+    <View style={styles.tag}>
+      <Icon name={icon} size={18} />
+      <Text style={styles.tagText} numberOfLines={1}>
+        {text}
+      </Text>
+    </View>
+  );
+}
 
 /** One wish in full: the photo filling up, what it is, and where to get it. */
 export default function ItemDetail() {
@@ -19,7 +34,7 @@ export default function ItemDetail() {
   const { state, dispatch } = useAppStore();
   const insets = useSafeAreaInsets();
   const now = useTicker(!!state.activeShift);
-  const [showHours, setShowHours] = useState(false);
+  const [view, setView] = useState<Mode>('money');
   const [note, setNote] = useState<string | null>(null);
 
   const live = state.activeShift ? shiftEarnedCents(state.activeShift, now) : 0;
@@ -37,6 +52,9 @@ export default function ItemDetail() {
   }
 
   const d = it.details ?? {};
+  const hrs = hoursLeft(it.priceCents - it.gotCents, state.settings);
+  const hoursLabel = it.pct >= 100 ? '0 hrs' : hrs === null ? '–' : `${hrs} hrs`;
+  const addedOn = new Date(it.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
   const facts = [d.brand && { k: 'Brand', v: d.brand }, d.kind && { k: 'Type', v: d.kind }, d.store && { k: 'Sold at', v: d.store }].filter(
     (x): x is { k: string; v: string } => !!x,
   );
@@ -46,12 +64,11 @@ export default function ItemDetail() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.sheet }}>
       <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }]}>
         <View style={styles.top}>
           <BackButton />
-          <Label>{idx === 0 ? 'Up next' : `#${idx + 1} on your list`}</Label>
-          <PillBar style={{ height: 52 }}>
+          <PillBar style={{ height: 52, paddingHorizontal: 4 }}>
             <PillIcon
               icon="create-outline"
               label={`Edit ${it.name}`}
@@ -60,43 +77,76 @@ export default function ItemDetail() {
           </PillBar>
         </View>
 
-        <FillPhoto itemKey={it.id} uri={it.imageUri} name={it.name} price={formatMoney(it.priceCents, { whole: true })} pct={it.pct} />
-
-        <View style={styles.balance}>
-          <Text style={styles.balanceName}>Already yours</Text>
-          <Text style={styles.big} accessibilityLabel={`${it.pct} percent`}>
-            {it.pct}%
-          </Text>
-          <Text style={styles.amount}>
-            {formatMoney(it.gotCents)} of {formatMoney(it.priceCents, { whole: true })}
-          </Text>
-          {it.pct >= 100 ? (
-            <PlusPill>All yours</PlusPill>
+        <View style={styles.head}>
+          {it.imageUri ? (
+            <Image source={{ uri: it.imageUri }} style={styles.headAvatar} contentFit="cover" />
           ) : (
-            <Chip
-              icon={showHours ? 'eye-off-outline' : 'eye-outline'}
-              title={showHours ? `${hoursLeft(it.priceCents - it.gotCents, state.settings) ?? '?'} hrs of work to go` : 'Hours still to go'}
-              onPress={() => setShowHours((v) => !v)}
-            />
+            <View style={[styles.headAvatar, styles.headEmpty]}>
+              <Text style={styles.headLetter}>{it.name.slice(0, 1).toUpperCase()}</Text>
+            </View>
           )}
+          <View style={{ flex: 1 }}>
+            <Text accessibilityRole="header" style={styles.name} numberOfLines={2}>
+              {it.name}
+            </Text>
+            <Text style={styles.sub}>{idx === 0 ? 'Up next' : `#${idx + 1} on your list`}</Text>
+          </View>
+        </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tags} style={{ marginHorizontal: -20 }}>
+          <Tag icon="pricetag-outline" text={formatMoney(it.priceCents, { whole: true })} />
+          {d.store ? <Tag icon="storefront-outline" text={d.store} /> : null}
+          {d.brand ? <Tag icon="ribbon-outline" text={d.brand} /> : null}
+          {d.kind ? <Tag icon="shapes-outline" text={d.kind} /> : null}
+        </ScrollView>
+
+        <View>
+          <Text style={styles.big} accessibilityLabel={view === 'hours' ? undefined : `${formatMoney(it.gotCents)} already yours`}>
+            {view === 'money' ? formatMoney(it.gotCents) : view === 'pct' ? `${it.pct}%` : hoursLabel}
+          </Text>
+          <Text style={styles.gain}>
+            ▲ {it.pct}% yours ▪ {formatMoney(Math.max(0, it.priceCents - it.gotCents))} to go
+          </Text>
+          <Text style={styles.when}>{it.pct >= 100 ? 'All yours. Go get it.' : `On your list since ${addedOn}`}</Text>
+        </View>
+
+        <Pressable accessibilityRole="button" accessibilityLabel={`${it.name}, ${it.pct}% yours`} onPress={() => setView('pct')}>
+          <FillPhoto itemKey={it.id} uri={it.imageUri} name={it.name} price={formatMoney(it.priceCents, { whole: true })} pct={it.pct} height={260} bare />
+        </Pressable>
+
+        <Segmented
+          options={VIEWS}
+          value={view}
+          onChange={setView}
+          format={(v) => (v === 'money' ? '$' : v === 'pct' ? '%' : 'Hours')}
+        />
+
+        <View style={styles.circles}>
+          {idx > 0 ? (
+            <CircleAction
+              icon="arrow-up"
+              label="Fill first"
+              accessibilityLabel={`Move ${it.name} to the top of your list`}
+              onPress={() => {
+                dispatch({ type: 'moveItemToTop', id: it.id });
+                setNote(null);
+              }}
+            />
+          ) : null}
+          {idx < alloc.length - 1 ? (
+            <CircleAction
+              icon="arrow-down"
+              label="Later"
+              accessibilityLabel={`Move ${it.name} down the list`}
+              onPress={() => dispatch({ type: 'moveItem', id: it.id, delta: 1 })}
+            />
+          ) : null}
+          <CircleAction icon="create-outline" label="Edit" onPress={() => router.push({ pathname: '/edit-item', params: { id: it.id } })} />
         </View>
 
         {it.pct >= 100 ? <ShareCardButton item={it} settings={state.settings} /> : null}
 
-        {idx > 0 ? (
-          <Button
-            title="Fill this first"
-            kind="secondary"
-            accessibilityLabel={`Move ${it.name} to the top of your list`}
-            onPress={() => {
-              dispatch({ type: 'moveItemToTop', id: it.id });
-              setNote(null);
-            }}
-            style={{ minHeight: 52 }}
-          />
-        ) : null}
-
-        <Tile style={{ gap: 10 }}>
+        <Tile style={{ gap: 10, backgroundColor: colors.card }}>
           <Text style={styles.h2}>What it is</Text>
           {facts.length ? (
             <View style={styles.facts}>
@@ -116,7 +166,7 @@ export default function ItemDetail() {
           ) : null}
         </Tile>
 
-        <Tile style={{ gap: 10 }}>
+        <Tile style={{ gap: 10, backgroundColor: colors.card }}>
           <Text style={styles.h2}>Where to get it</Text>
           {it.link ? <Button title={`Open ${d.store ?? 'store page'}`} onPress={() => open(it.link!)} style={{ minHeight: 52 }} /> : null}
           <Label>Compare prices</Label>
@@ -141,12 +191,21 @@ export default function ItemDetail() {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 18, gap: 14, maxWidth: 430, width: '100%', alignSelf: 'center' },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  balance: { alignItems: 'center', gap: 6, paddingVertical: 4 },
-  balanceName: { fontFamily: fonts.semibold, fontSize: 18, color: colors.ink },
-  big: { fontFamily: fonts.extrabold, fontSize: 56, letterSpacing: -2, lineHeight: 62, color: colors.ink },
-  amount: { fontFamily: fonts.semibold, fontSize: 16, color: colors.sub, marginBottom: 6 },
+  body: { paddingHorizontal: 20, gap: 20, maxWidth: 430, width: '100%', alignSelf: 'center' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  headAvatar: { width: 66, height: 66, borderRadius: 33 },
+  headEmpty: { backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  headLetter: { fontFamily: fonts.extrabold, fontSize: 28, color: '#fff' },
+  name: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 29, letterSpacing: -0.6, color: colors.ink },
+  sub: { fontFamily: fonts.medium, fontSize: 16, color: colors.sub, marginTop: 2 },
+  tags: { gap: 8, paddingHorizontal: 20 },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: colors.soft },
+  tagText: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink, maxWidth: 180 },
+  big: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 48, letterSpacing: -1.4, color: colors.ink },
+  gain: { fontFamily: fonts.semibold, fontSize: 18, color: colors.plus, marginTop: 2 },
+  when: { fontFamily: fonts.medium, fontSize: 16, color: colors.sub, marginTop: 8 },
+  circles: { flexDirection: 'row', justifyContent: 'space-evenly', paddingVertical: 8 },
   h2: { fontFamily: fonts.extrabold, fontSize: 18, letterSpacing: -0.3, color: colors.ink },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   fact: { backgroundColor: colors.card, borderRadius: 18, paddingVertical: 8, paddingHorizontal: 12, minWidth: '30%', flexGrow: 1 },

@@ -73,7 +73,7 @@ export function CircleAction({
       style={({ pressed }) => [ui.circleWrap, pressed && { opacity: 0.8 }]}
     >
       <View style={[ui.circle, live && { backgroundColor: colors.teal }]}>
-        <Icon name={icon} size={28} color="#fff" />
+        <Icon name={icon} size={24} color="#fff" />
       </View>
       <Text style={ui.circleLabel} numberOfLines={1}>
         {label}
@@ -85,6 +85,15 @@ export function CircleAction({
 /** White floating pill holding one or more icon buttons. */
 export function PillBar({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return <View style={[ui.pillBar, style]}>{children}</View>;
+}
+
+/** Teal avatar dot inside a pill, like a profile button. */
+export function PillAvatar({ label, onPress, letter }: { label: string; onPress: () => void; letter?: string }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={ui.pillIcon}>
+      <View style={ui.avatarDot}>{letter ? <Text style={ui.avatarText}>{letter}</Text> : null}</View>
+    </Pressable>
+  );
 }
 
 export function PillIcon({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
@@ -171,7 +180,7 @@ export const ui = StyleSheet.create({
   label: { fontFamily: fonts.semibold, fontSize: 14, color: colors.sub },
   num: { fontFamily: fonts.extrabold, fontSize: 26, letterSpacing: -0.8, color: colors.ink },
   button: {
-    minHeight: 58,
+    minHeight: 54,
     borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
@@ -180,37 +189,40 @@ export const ui = StyleSheet.create({
   primary: { backgroundColor: colors.blue },
   secondary: { backgroundColor: colors.card },
   buttonText: { fontFamily: fonts.bold },
-  circleWrap: { alignItems: 'center', gap: 8, minWidth: 72, flex: 1 },
+  circleWrap: { alignItems: 'center', gap: 10, minWidth: 72, flex: 1 },
   circle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     backgroundColor: colors.blue,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  circleLabel: { fontFamily: fonts.bold, fontSize: 15, color: colors.blue },
+  circleLabel: { fontFamily: fonts.semibold, fontSize: 16, color: colors.blue },
   pillBar: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.tile,
     borderRadius: 999,
-    paddingHorizontal: 6,
-    height: 56,
+    paddingHorizontal: 8,
+    height: 50,
+    gap: 4,
     ...lift,
   },
-  pillIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  pillIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  avatarDot: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: fonts.bold, fontSize: 15, color: '#fff' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     minHeight: 44,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     borderRadius: 999,
-    backgroundColor: colors.card,
+    backgroundColor: colors.soft,
   },
   chipText: { fontFamily: fonts.bold, fontSize: 15, color: colors.blue },
-  plusPill: { backgroundColor: colors.plus, borderRadius: 10, paddingVertical: 4, paddingHorizontal: 9 },
+  plusPill: { backgroundColor: colors.plus, borderRadius: 8, paddingVertical: 3, paddingHorizontal: 8 },
   plusText: { fontFamily: fonts.bold, fontSize: 16, color: colors.plusText },
   segTrack: { flexDirection: 'row', backgroundColor: colors.track, borderRadius: 999, padding: 4 },
   segItem: { flex: 1, minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
