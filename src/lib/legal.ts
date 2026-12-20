@@ -8,15 +8,19 @@ export const LEGAL_UPDATED = 'December 20, 2026';
 export const PRIVACY: Section[] = [
   {
     title: 'The short version',
-    body: 'Almost Mine keeps your list, pay, shifts and spends on your phone. We don\u2019t have a server that stores them, we don\u2019t sell data, and there are no ads or trackers in the app.',
+    body: 'Almost Mine keeps your list, pay, shifts and spends on your phone. If you sign in, a copy is backed up to your account so it can come back on a new phone. We don\u2019t sell data, and there are no ads or trackers in the app.',
   },
   {
     title: 'What the app stores',
     body: 'Your hourly pay, the share you set for wants, the things on your list (name, price, photo, link and details), your shifts, spends, skips and what you bought. All of it is saved in the app\u2019s own storage on this device.',
   },
   {
+    title: 'Your account',
+    body: 'Signing in is optional. If you sign in with Apple, Google or an email code, we keep your email address and a backup copy of the data above (without photos) with our hosting provider, Supabase, in the United States. Only you can read it. If you use Sign in with Apple and hide your email, we only see Apple\u2019s relay address.',
+  },
+  {
     title: 'Photos',
-    body: 'When you pick a photo, the app copies it into its own folder so it keeps working if you delete the original. If the app guesses what\u2019s in the photo, it does that on your phone with the system\u2019s built-in tools. The photo is not uploaded.',
+    body: 'When you pick a photo, the app copies it into its own folder so it keeps working if you delete the original. If the app guesses what\u2019s in the photo, it does that on your phone with the system\u2019s built-in tools. Photos are not uploaded, even when you sign in.',
   },
   {
     title: 'Product links',
@@ -32,7 +36,7 @@ export const PRIVACY: Section[] = [
   },
   {
     title: 'Your choices',
-    body: 'You can download a copy of your data or erase all of it at any time in Settings. Deleting the app also deletes its data from your phone.',
+    body: 'You can download a copy of your data or erase all of it at any time in Settings. Deleting the app deletes its data from your phone. If you signed in, Delete account in Settings removes your account and its backup for good.',
   },
   {
     title: 'Children',
@@ -98,6 +102,6 @@ export const FAQ: Section[] = [
   },
   {
     title: 'Is my data backed up?',
-    body: 'Everything is on this phone only. Use Download my data in Settings to save a copy.',
+    body: 'If you sign in, yes: your list, pay and history are backed up to your account and come back when you sign in on a new phone. Photos stay on the phone for now. Without an account, everything is on this phone only; use Download my data in Settings to save a copy.',
   },
 ];

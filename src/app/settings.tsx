@@ -10,6 +10,7 @@ import { buildExport } from '../lib/exportData';
 import { formatMoney } from '../lib/money';
 import { PLUS_PERIOD, PLUS_PRICE } from '../lib/plus';
 import { saveExport } from '../lib/saveExport';
+import { useAccount } from '../store/Account';
 import { useAppStore } from '../store/AppStore';
 import { colors } from '../theme';
 
@@ -19,6 +20,26 @@ export default function Settings() {
   const [note, setNote] = useState<string | null>(null);
   const { hourlyCents, sharePct } = state.settings;
   const notify = useNotifyStatus();
+  const account = useAccount();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  async function signOut() {
+    await account.signOut();
+    router.dismissAll();
+    router.replace('/sign-in');
+  }
+
+  async function deleteAccount() {
+    setNote(null);
+    try {
+      await account.deleteAccount();
+      router.dismissAll();
+      router.replace('/sign-in');
+    } catch {
+      setConfirmDelete(false);
+      setNote('Couldn\u2019t reach the server. Try again in a moment.');
+    }
+  }
 
   function erase() {
     dispatch({ type: 'reset' });
@@ -38,6 +59,29 @@ export default function Settings() {
 
   return (
     <Page title="Settings">
+      <Group title="Account">
+        {account.session ? (
+          <>
+            <Row first label={account.email ?? 'Signed in'} value="Backed up" />
+            <Row label="Sign out" onPress={signOut} />
+            <Row tone="quiet" label="Delete account" onPress={() => setConfirmDelete(true)} />
+          </>
+        ) : (
+          <Row first label="Sign in to back up" onPress={() => router.push('/sign-in')} hint="Keeps your list safe on a new phone" />
+        )}
+      </Group>
+      {confirmDelete ? (
+        <View style={[ui.tile, { gap: 10 }]}>
+          <Text style={[ui.label, { fontSize: 15 }]}>
+            This deletes your account and its backup. This phone keeps its own copy until you erase it.
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Delete account" onPress={deleteAccount} style={{ flex: 1, backgroundColor: colors.sub }} />
+            <Button title="Keep it" kind="secondary" onPress={() => setConfirmDelete(false)} style={{ flex: 1, backgroundColor: colors.soft }} />
+          </View>
+        </View>
+      ) : null}
+
       <Group title="Your pay">
         <Row
           first
@@ -79,7 +123,8 @@ export default function Settings() {
       {confirmErase ? (
         <View style={[ui.tile, { gap: 10 }]}>
           <Text style={[ui.label, { fontSize: 15 }]}>
-            This erases your list, shifts and history on this phone. It can&apos;t be undone.
+            This erases your list, shifts and history on this phone{account.session ? ' and in your backup' : ''}. It
+            can&apos;t be undone.
           </Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button title="Yes, erase all" onPress={erase} style={{ flex: 1, backgroundColor: colors.sub }} />

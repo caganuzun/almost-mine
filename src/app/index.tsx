@@ -10,12 +10,14 @@ import { ShareCardButton } from '../components/ShareCard';
 import { Button, Label, Tile, ui } from '../components/ui';
 import { boughtToast, progressLine } from '../lib/copy';
 import { allocate, formatMoney, hoursLeft, shiftEarnedCents, startOfDay } from '../lib/money';
+import { useAccount } from '../store/Account';
 import { useAppStore, useTicker } from '../store/AppStore';
 import { useToast } from '../store/toast';
 import { colors, fonts, radius } from '../theme';
 
 export default function Home() {
   const { state, dispatch, ready } = useAppStore();
+  const account = useAccount();
   const insets = useSafeAreaInsets();
   const now = useTicker(!!state.activeShift);
   const [showHours, setShowHours] = useState(false);
@@ -45,7 +47,8 @@ export default function Home() {
     flash(boughtToast(top.name, state.items[1]?.name));
   }
 
-  if (!ready) return null;
+  if (!ready || !account.ready) return null;
+  if (!account.session && !account.skipped) return <Redirect href="/sign-in" />;
   if (!state.onboarded) return <Redirect href="/welcome" />;
 
   return (
