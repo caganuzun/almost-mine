@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { NotificationSync } from '../components/Notifications';
+import { AccountProvider } from '../store/Account';
 import { AppStoreProvider } from '../store/AppStore';
 import { colors, fonts } from '../theme';
 import { WidgetSync } from '../widgets/WidgetSync';
@@ -34,28 +35,31 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppStoreProvider>
-        <NotificationSync />
-        <WidgetSync />
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.bg },
-            headerTitleStyle: { fontFamily: fonts.bold },
-          }}
-        >
-          <Stack.Screen name="index" />
-          <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="item" />
-          <Stack.Screen name="history" />
-          <Stack.Screen name="add-item" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="edit-item" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="log-spend" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="log-skip" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="log-shift" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="end-shift" options={{ presentation: 'modal' }} />
-        </Stack>
+        <AccountProvider>
+          <NotificationSync />
+          <WidgetSync />
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.bg },
+              headerTitleStyle: { fontFamily: fonts.bold },
+            }}
+          >
+            <Stack.Screen name="index" />
+            <Stack.Screen name="sign-in" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="item" />
+            <Stack.Screen name="history" />
+            <Stack.Screen name="add-item" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="edit-item" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="log-spend" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="log-skip" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="log-shift" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="end-shift" options={{ presentation: 'modal' }} />
+          </Stack>
+        </AccountProvider>
       </AppStoreProvider>
     </SafeAreaProvider>
   );

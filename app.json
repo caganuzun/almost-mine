@@ -8,7 +8,8 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.almostmine"
+      "bundleIdentifier": "app.almostmine",
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -75,7 +76,9 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-web-browser",
+      "expo-apple-authentication"
     ],
     "scheme": "almostmine"
   }
