@@ -17,7 +17,8 @@ export default function EndShift() {
   const { state, dispatch } = useAppStore();
   const [now] = useState(() => Date.now());
   const shift = state.activeShift;
-  const timed = shift ? Math.max(1, Math.round((now - shift.startedAt) / 60_000)) : 1;
+  const until = shift?.endsAt ? Math.min(now, shift.endsAt) : now;
+  const timed = shift ? Math.max(1, Math.round((until - shift.startedAt) / 60_000)) : 1;
   const start = splitMinutes(timed);
   const [hours, setHours] = useState(start.hours);
   const [mins, setMins] = useState(start.mins);
@@ -37,7 +38,7 @@ export default function EndShift() {
     const at = Date.now();
     // Keep the timer's exact seconds unless the user changed the numbers.
     const changed = r.minutes !== timed;
-    const earned = shiftEarnedCents(changed ? { ...shift!, startedAt: at - r.minutes * 60_000 } : shift!, at);
+    const earned = shiftEarnedCents(changed ? { ...shift!, startedAt: at - r.minutes * 60_000, endsAt: undefined } : shift!, at);
     dispatch({ type: 'endShift', now: at, minutes: changed ? r.minutes : undefined });
     showToast(shiftEndToast(formatMoney(earned)));
     router.back();

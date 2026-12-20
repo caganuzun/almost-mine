@@ -40,6 +40,7 @@ export function plannedDoneAlerts(state: AppState, now: number): PlannedNotifica
     // shiftEarnedCents floors, so wait until the floored amount reaches the price.
     const at = shift.startedAt + Math.ceil((missing * HOUR_MS) / perHour);
     if (at <= now) continue; // the app is open and already celebrating this one
+    if (shift.endsAt && at > shift.endsAt) break; // the shift stops before this one fills
     out.push({
       id: `done-${item.id}`,
       at,
@@ -73,13 +74,20 @@ export function usualShiftMs(shifts: Shift[]): number | null {
 export function plannedShiftWrap(state: AppState, now: number): PlannedNotification | null {
   const shift = state.activeShift;
   if (!shift) return null;
+  const next = state.items[0]?.name;
+  // A planned shift stops by itself: say so at that moment.
+  if (shift.endsAt) {
+    if (shift.endsAt <= now) return null;
+    const earned = Math.floor((wantsPerHourCents(shift) * (shift.endsAt - shift.startedAt)) / HOUR_MS);
+    if (earned <= 0) return null;
+    return { id: 'shift-wrap', at: shift.endsAt, title: 'Shift done. Nice work.', body: shiftDoneLine(formatMoney(earned), next), kind: 'shiftWrap' };
+  }
   const usual = usualShiftMs(state.shifts);
   if (!usual) return null;
   const at = shift.startedAt + usual;
   if (at <= now) return null;
   const earned = Math.floor((wantsPerHourCents(shift) * usual) / HOUR_MS);
   if (earned <= 0) return null;
-  const next = state.items[0]?.name;
   return {
     id: 'shift-wrap',
     at,
@@ -93,6 +101,10 @@ export function shiftWrapLine(earned: string, nextName: string | undefined): str
   return nextName
     ? `+${earned} is heading to your ${nextName}. Tap End shift when you're done.`
     : `+${earned} is heading to your wants. Tap End shift when you're done.`;
+}
+
+export function shiftDoneLine(earned: string, nextName: string | undefined): string {
+  return `+${earned} went to your ${nextName ?? 'wants'}. We stopped the timer for you.`;
 }
 
 export function planNotifications(state: AppState, now: number): PlannedNotification[] {

@@ -4,7 +4,10 @@ import { createContext, useContext, useEffect, useReducer, useRef, useState, typ
 import { deletePhotos, photoDirUri, sweepUnusedPhotos } from '../lib/photoStore';
 import { droppedPhotos, rebaseState } from '../lib/photos';
 import { initialState, migrate, reducer, type Action } from '../lib/reducer';
+import { shiftAutoEndToast } from '../lib/copy';
+import { formatMoney, shiftEarnedCents } from '../lib/money';
 import type { AppState } from '../lib/types';
+import { showToast } from './toast';
 
 const KEY = 'almost-mine/state/v1';
 
@@ -48,6 +51,24 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       .then(() => deletePhotos(dropped))
       .catch(() => {});
   }, [state]);
+
+  // Stop a planned shift on time, also when the app was closed at that moment.
+  const shift = state.activeShift;
+  useEffect(() => {
+    if (!ready || !shift?.endsAt) return;
+    const end = () => {
+      dispatch({ type: 'endShift', now: Date.now() });
+      showToast(shiftAutoEndToast(formatMoney(shiftEarnedCents(shift, shift.endsAt!))));
+    };
+    const wait = shift.endsAt - Date.now();
+    if (wait <= 0) {
+      end();
+      return;
+    }
+    // Timers longer than ~24 days overflow; shifts are 24 hours at most.
+    const t = setTimeout(end, wait);
+    return () => clearTimeout(t);
+  }, [ready, shift]);
 
   return <Ctx.Provider value={{ state, dispatch, ready }}>{children}</Ctx.Provider>;
 }

@@ -16,7 +16,8 @@ export const initialState: AppState = {
 };
 
 export type Action =
-  | { type: 'startShift'; now: number }
+  /** `hourlyCents` updates the saved pay if it changed; `minutes` is the planned length. */
+  | { type: 'startShift'; now: number; hourlyCents?: number; minutes?: number }
   /** `minutes` lets the user fix the length before saving (forgot to clock out). */
   | { type: 'endShift'; now: number; minutes?: number }
   /** Drop a shift that was started by mistake. Nothing is earned. */
@@ -57,13 +58,17 @@ function closeShift(state: AppState, now: number, minutes?: number): AppState {
   if (!s) return state;
   // A corrected length moves the start, the end stays "now".
   const fixed = minutes !== undefined && minutes > 0 && minutes <= MAX_SHIFT_MINUTES;
+  // A planned shift that ran past its end time stops at that time.
+  const endedAt = !fixed && s.endsAt && s.endsAt < now ? s.endsAt : now;
   const startedAt = fixed ? now - Math.round(minutes) * 60_000 : s.startedAt;
-  const earnedCents = shiftEarnedCents({ ...s, startedAt }, now);
+  const rest = { ...s };
+  delete rest.endsAt;
+  const earnedCents = shiftEarnedCents({ ...rest, startedAt }, endedAt);
   return {
     ...state,
     activeShift: null,
     poolCents: state.poolCents + earnedCents,
-    shifts: [...state.shifts, { ...s, startedAt, endedAt: now, earnedCents }],
+    shifts: [...state.shifts, { ...rest, startedAt, endedAt, earnedCents }],
   };
 }
 
@@ -72,17 +77,25 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'hydrate':
       return action.state;
 
-    case 'startShift':
+    case 'startShift': {
       if (state.activeShift) return state;
+      const settings = { ...state.settings };
+      if (action.hourlyCents !== undefined && action.hourlyCents > 0) settings.hourlyCents = Math.round(action.hourlyCents);
+      const mins = action.minutes !== undefined ? Math.round(action.minutes) : 0;
+      const planned = mins > 0 && mins <= MAX_SHIFT_MINUTES;
+      if (planned) settings.shiftMinutes = mins;
       return {
         ...state,
+        settings,
         lastSpendLabel: null,
         activeShift: {
           startedAt: action.now,
-          hourlyCents: state.settings.hourlyCents,
-          sharePct: state.settings.sharePct,
+          hourlyCents: settings.hourlyCents,
+          sharePct: settings.sharePct,
+          ...(planned ? { endsAt: action.now + mins * 60_000 } : {}),
         },
       };
+    }
 
     case 'endShift':
       return { ...closeShift(state, action.now, action.minutes), lastSpendLabel: null };
@@ -202,11 +215,14 @@ export function reducer(state: AppState, action: Action): AppState {
       if (!(next.hourlyCents > 0) || !(next.sharePct >= 1 && next.sharePct <= 100)) return state;
       // If a shift is running, bank what was earned at the old rate and continue at the new one.
       if (state.activeShift) {
+        const endsAt = state.activeShift.endsAt;
+        // Past the planned end there is nothing left to continue.
+        if (endsAt && endsAt <= action.now) return { ...closeShift(state, action.now), settings: next };
         const closed = closeShift(state, action.now);
         return {
           ...closed,
           settings: next,
-          activeShift: { startedAt: action.now, hourlyCents: next.hourlyCents, sharePct: next.sharePct },
+          activeShift: { startedAt: action.now, hourlyCents: next.hourlyCents, sharePct: next.sharePct, ...(endsAt ? { endsAt } : {}) },
         };
       }
       return { ...state, settings: next };

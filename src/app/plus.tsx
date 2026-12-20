@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +11,8 @@ import { colors, fonts, radius } from '../theme';
 /** The paywall. Price is shown up front; buying is switched off until store purchases are set up. */
 export default function Plus() {
   const insets = useSafeAreaInsets();
+  // Opened from "+" with a full free list: while Plus is not on sale, let them add anyway.
+  const fromAdd = useLocalSearchParams<{ from?: string }>().from === 'add';
   return (
     <View style={{ flex: 1, backgroundColor: colors.sheet }}>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 28 }]}>
@@ -34,6 +36,9 @@ export default function Plus() {
           <Text style={[pageStyles.note, { fontSize: 15 }]}>Plus is coming soon. Everything is free while we get it ready.</Text>
         )}
         <Button title={PLUS_ON_SALE ? `Get Plus for ${PLUS_PRICE}/${PLUS_PERIOD}` : 'Coming soon'} disabled={!PLUS_ON_SALE} onPress={() => {}} />
+        {fromAdd && !PLUS_ON_SALE ? (
+          <Button title="Add it anyway, free for now" kind="secondary" onPress={() => router.replace('/add-item')} />
+        ) : null}
         <Button title="Not now" kind="secondary" onPress={() => router.back()} />
         <Text style={pageStyles.note}>
           Payment goes through the App Store or Google Play. It renews monthly until you cancel at least 24 hours
