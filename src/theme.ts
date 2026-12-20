@@ -3,37 +3,45 @@
 // Older token names (blue, navy, soft...) are kept so every screen picks up the new look.
 export const colors = {
   /** Sand page background (top of home, behind sheets). */
-  bg: '#EFEAE2',
+  bg: '#ECE7E0',
   /** Off-white sheet that slides over the sand. */
   sheet: '#FAF8F4',
   /** Pill buttons, rows and cards on sand. */
-  tile: '#FBF9F6',
+  tile: '#FFFEFA',
   /** Sand card sitting on the off-white sheet. */
-  card: '#EDE7DE',
+  card: '#F2ECE7',
   ink: '#1D1C1A',
   sub: '#6F6A62',
   /** Main accent: deep petrol green. */
-  blue: '#0C4F49',
+  blue: '#003B37',
   /** Text on petrol. */
   blueSub: '#B9DCD6',
   /** Darkest petrol, for primary buttons. */
-  navy: '#0A3F3A',
+  navy: '#003B37',
   /** Brighter teal for avatars and small marks. */
-  teal: '#17877A',
+  teal: '#098178',
   /** Soft mint highlight cards. */
-  mint: '#C4EEE8',
-  soft: '#E6DFD4',
+  mint: '#C6F2EE',
+  soft: '#E6DED5',
   line: '#E4DED4',
   photoBg: '#E3DDD3',
   /** "It's all yours" highlight. */
-  done: '#C4EEE8',
+  done: '#C6F2EE',
   /** Live dot on petrol. */
   live: '#7FE3D3',
   /** Positive money pill. */
-  plus: '#3E6B14',
+  plus: '#3A6209',
   plusText: '#F2F9E8',
+  /** Bright mint for buttons on dark cards. */
+  mintStrong: '#79DBDC',
+  /** Pastel tile tints for the item strip. */
+  tints: ['#C6F2EE', '#E7F5FF', '#F2E6D3', '#E6DED5'],
+  /** Near-black behind stacked panels. */
+  night: '#0B0B0A',
+  /** Dark promo card. */
+  dark: '#262624',
   /** Segmented control track. */
-  track: '#E2D9CD',
+  track: '#DED4CA',
 };
 
 export const fonts = {

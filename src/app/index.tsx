@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,13 +8,14 @@ import { FillPhoto } from '../components/FillPhoto';
 import { FLOATING_BAR_SPACE, FloatingBar } from '../components/FloatingBar';
 import { NotifyOffer } from '../components/Notifications';
 import { ShareCardButton } from '../components/ShareCard';
-import { Button, Chip, CircleAction, Icon, Label, PillBar, PillIcon, PlusPill, ui } from '../components/ui';
+import { Button, Chip, CircleAction, Icon, PillAvatar, PillBar, PillIcon, PlusPill } from '../components/ui';
 import { boughtToast, progressLine } from '../lib/copy';
 import { allocate, formatMoney, hoursLeft, shiftEarnedCents, startOfDay } from '../lib/money';
+import type { Allocation } from '../lib/types';
 import { useAccount } from '../store/Account';
 import { useAppStore, useTicker } from '../store/AppStore';
 import { useToast } from '../store/toast';
-import { colors, fonts, radius } from '../theme';
+import { colors, fonts } from '../theme';
 
 export default function Home() {
   const { state, dispatch, ready } = useAppStore();
@@ -22,11 +23,14 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const now = useTicker(!!state.activeShift);
   const [showHours, setShowHours] = useState(false);
+  const [pickedId, setPickedId] = useState<string | null>(null);
   const [toast, flash] = useToast();
 
   const live = state.activeShift ? shiftEarnedCents(state.activeShift, now) : 0;
   const alloc = useMemo(() => allocate(state.poolCents + live, state.items), [state.poolCents, live, state.items]);
   const top = alloc[0];
+  const shown = alloc.find((a) => a.id === pickedId) ?? top;
+  const shownIndex = shown ? alloc.indexOf(shown) : -1;
 
   const today = useMemo(() => {
     const from = startOfDay(now);
@@ -52,167 +56,208 @@ export default function Home() {
   if (!account.session && !account.skipped) return <Redirect href="/sign-in" />;
   if (!state.onboarded) return <Redirect href="/welcome" />;
 
-  const hours = top ? hoursLeft(top.priceCents - top.gotCents, state.settings) : null;
+  const openItem = (it: Allocation) => router.push({ pathname: '/item', params: { id: it.id } });
+  const hours = shown ? hoursLeft(shown.priceCents - shown.gotCents, state.settings) : null;
+  const initial = (account.session?.user?.email ?? 'A').slice(0, 1).toUpperCase();
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView
-        contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 10 }}
-        style={{ flex: 1 }}
-      >
-        <View style={styles.app}>
-          <View style={styles.top}>
-            <Text accessibilityRole="header" style={styles.h1}>
-              Almost Mine
-            </Text>
-            <PillBar>
-              <PillIcon
-                icon={showHours ? 'eye-off-outline' : 'eye-outline'}
-                label={showHours ? 'Hide work hours still to go' : 'Show work hours still to go'}
-                onPress={() => setShowHours((v) => !v)}
-              />
-              <PillIcon icon="add" label="Add item" onPress={() => router.push('/add-item')} />
-            </PillBar>
+    <View style={{ flex: 1, backgroundColor: colors.night }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} style={{ flex: 1 }}>
+        {/* Top panel: pills, item strip, the big card and the round actions. */}
+        <View style={[styles.panelTop, { paddingTop: insets.top + 10 }]}>
+          <View style={styles.inner}>
+            <View style={styles.pills}>
+              <PillBar>
+                <PillIcon
+                  icon={showHours ? 'eye-off-outline' : 'eye-outline'}
+                  label={showHours ? 'Show money' : 'Show work hours still to go'}
+                  onPress={() => setShowHours((v) => !v)}
+                />
+                <PillIcon icon="add" label="Add item" onPress={() => router.push('/add-item')} />
+              </PillBar>
+              <PillBar>
+                <PillIcon icon="time-outline" label="History" onPress={() => router.navigate('/history')} />
+                <PillAvatar label="Settings and account" letter={initial} onPress={() => router.navigate('/settings')} />
+              </PillBar>
+            </View>
           </View>
 
-          {state.activeShift && (
-            <View style={styles.live} accessible accessibilityLabel={`On shift. ${formatMoney(live)} to your wants so far.`}>
-              <View style={{ gap: 2 }}>
-                <Text style={[ui.label, { color: colors.blueSub }]}>
-                  <Text style={{ color: colors.live }}>● </Text>On shift
-                </Text>
-                <Text style={[ui.num, { color: '#fff', fontSize: 30 }]}>+{formatMoney(live)}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+            {alloc.map((it, i) => {
+              const on = i === shownIndex;
+              return (
+                <Pressable
+                  key={it.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`Show ${it.name}`}
+                  onPress={() => (on ? openItem(it) : setPickedId(it.id))}
+                  style={on ? styles.tabOn : styles.tabOff}
+                >
+                  <View style={[on ? styles.tileOn : styles.tile, { backgroundColor: colors.tints[i % colors.tints.length] }]}>
+                    {it.imageUri ? (
+                      <Image source={{ uri: it.imageUri }} style={styles.tileImg} contentFit="cover" />
+                    ) : (
+                      <Text style={[styles.tileLetter, on && { fontSize: 30 }]}>{it.name.slice(0, 1).toUpperCase()}</Text>
+                    )}
+                  </View>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add item"
+              onPress={() => router.push('/add-item')}
+              style={styles.tabOff}
+            >
+              <View style={[styles.tile, { backgroundColor: colors.soft }]}>
+                <Icon name="add" size={26} color={colors.blue} />
               </View>
-              <Text style={[ui.label, { color: colors.blueSub, textAlign: 'right' }]}>
-                to your wants{'\n'}
-                {state.activeShift.sharePct}% of {formatMoney(state.activeShift.hourlyCents, { whole: true })}/hr
-              </Text>
-            </View>
-          )}
+            </Pressable>
+          </ScrollView>
 
-          {top ? (
-            <>
+          <View style={styles.inner}>
+            {shown ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${top.name}`}
-                onPress={() => router.push({ pathname: '/item', params: { id: top.id } })}
+                accessibilityLabel={`Open ${shown.name}`}
+                onPress={() => openItem(shown)}
+                style={({ pressed }) => [styles.card, shownIndex === 0 && { borderTopLeftRadius: 10 }, pressed && { opacity: 0.9 }]}
               >
-                <FillPhoto itemKey={top.id} uri={top.imageUri} name={top.name} price={formatMoney(top.priceCents, { whole: true })} pct={top.pct} />
-              </Pressable>
-
-              <View style={styles.balance}>
-                <Text style={styles.balanceName} numberOfLines={1}>
-                  Already yours
-                </Text>
-                <Text style={styles.big} accessibilityLabel={`${top.pct} percent`}>
-                  {top.pct}%
-                </Text>
-                <View style={styles.amountRow}>
-                  <Text style={styles.amount}>
-                    {formatMoney(top.gotCents)} of {formatMoney(top.priceCents, { whole: true })}
+                <View style={styles.cardText}>
+                  <Text style={styles.cardName} numberOfLines={1}>
+                    {shown.name}
                   </Text>
-                  {today > 0 ? <PlusPill>+{formatMoney(today)} today</PlusPill> : null}
+                  <Text
+                    style={styles.big}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    accessibilityLabel={showHours ? undefined : `${formatMoney(shown.gotCents)} already yours`}
+                  >
+                    {showHours ? (hours === null ? '–' : `${hours} hrs`) : formatMoney(shown.gotCents)}
+                  </Text>
+                  <Text style={styles.cardSub} numberOfLines={1}>
+                    {showHours ? 'of work to go' : `${shown.pct}% yours`}
+                  </Text>
+                  {state.activeShift ? (
+                    <View style={{ alignSelf: 'flex-start', marginTop: 10 }}>
+                      <PlusPill>+{formatMoney(live)} on shift</PlusPill>
+                    </View>
+                  ) : null}
                 </View>
-                {showHours ? (
-                  <Text style={styles.hours}>{hours === null ? 'Add your pay to see hours' : `${hours} hrs of work to go`}</Text>
-                ) : null}
+                <View style={styles.cardPhoto}>
+                  <FillPhoto
+                    itemKey={shown.id}
+                    uri={shown.imageUri}
+                    name={shown.name}
+                    price={formatMoney(shown.priceCents, { whole: true })}
+                    pct={shown.pct}
+                    height={124}
+                    rounded={22}
+                    bare
+                  />
+                  <View style={styles.pricePill}>
+                    <Text style={styles.priceText}>{formatMoney(shown.priceCents, { whole: true })}</Text>
+                  </View>
+                </View>
+              </Pressable>
+            ) : (
+              <View style={[styles.card, styles.empty]}>
+                <Text accessibilityRole="header" style={styles.emptyTitle}>
+                  Nothing on your list yet.
+                </Text>
+                <Text style={styles.cardSub}>What would you buy with your next paycheck?</Text>
+                <Button title="Add something you want" onPress={() => router.push('/add-item')} style={{ alignSelf: 'stretch', marginTop: 14 }} />
               </View>
-            </>
-          ) : (
-            <View style={styles.empty}>
-              <Text accessibilityRole="header" style={styles.msg}>
-                Nothing on your list yet.
-              </Text>
-              <Label>What would you buy with your next paycheck?</Label>
-              <Button title="Add something you want" onPress={() => router.push('/add-item')} style={{ alignSelf: 'stretch', marginTop: 12 }} />
-            </View>
-          )}
-
-          <View style={styles.circles}>
-            <CircleAction
-              icon={state.activeShift ? 'stop' : 'play'}
-              label={state.activeShift ? 'End shift' : 'Start shift'}
-              live={!!state.activeShift}
-              onPress={toggleShift}
-            />
-            <CircleAction icon="bag-handle-outline" label="Spend" accessibilityLabel="Log spend" onPress={() => router.push('/log-spend')} />
-            <CircleAction icon="hand-left-outline" label="Skipped" accessibilityLabel="I skipped it" onPress={() => router.push('/log-skip')} />
-            {!state.activeShift && (
-              <CircleAction icon="calendar-outline" label="Past shift" accessibilityLabel="Add past shift" onPress={() => router.push('/log-shift')} />
             )}
-          </View>
 
-          {top && (
-            <View style={[styles.note, top.pct >= 100 && styles.noteDone]}>
-              <Text style={styles.msg}>{progressLine(top.pct, top.name, state.lastSpendLabel)}</Text>
-              {top.pct >= 100 && (
-                <View style={styles.doneActions}>
-                  <Button title="I bought it" onPress={bought} style={{ flex: 2 }} />
-                  <ShareCardButton item={top} settings={state.settings} style={{ flex: 1 }} />
-                </View>
-              )}
+            <View style={styles.circles}>
+              <CircleAction
+                icon={state.activeShift ? 'stop' : 'play'}
+                label={state.activeShift ? 'End shift' : 'Start'}
+                accessibilityLabel={state.activeShift ? 'End shift' : 'Start shift'}
+                live={!!state.activeShift}
+                onPress={toggleShift}
+              />
+              <CircleAction icon="bag-handle-outline" label="Spend" accessibilityLabel="Log spend" onPress={() => router.push('/log-spend')} />
+              <CircleAction icon="hand-left-outline" label="Skipped" accessibilityLabel="I skipped it" onPress={() => router.push('/log-skip')} />
+              <CircleAction icon="calendar-outline" label="Past" accessibilityLabel="Add past shift" onPress={() => router.push('/log-shift')} />
             </View>
-          )}
-
-          <NotifyOffer onShift={!!state.activeShift} hasItem={!!top && top.pct < 100} />
+          </View>
         </View>
 
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + FLOATING_BAR_SPACE }]}>
-          <View style={styles.sheetInner}>
+        {/* Bottom panel: the list, like a transactions list. */}
+        <View style={[styles.panelBottom, { paddingBottom: insets.bottom + FLOATING_BAR_SPACE }]}>
+          <View style={styles.inner}>
             <View style={styles.hd}>
               <Text accessibilityRole="header" style={styles.h2}>
                 Your list
               </Text>
-              <Chip title="Add" icon="add" onPress={() => router.push('/add-item')} />
+              <Chip title={today > 0 ? `+${formatMoney(today)} today` : 'Add'} icon={today > 0 ? undefined : 'add'} onPress={() => (today > 0 ? router.navigate('/history') : router.push('/add-item'))} />
             </View>
 
-            {alloc.length === 0 ? <Text style={styles.sheetEmpty}>Things you add show up here, in the order they fill.</Text> : null}
+            {alloc.length === 0 ? <Text style={styles.rowSub}>Things you add show up here, in the order they fill.</Text> : null}
 
             {alloc.map((it, i) => (
-              <View key={it.id} style={[styles.qrow, i > 0 && styles.qline]}>
+              <Fragment key={it.id}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Open ${it.name}`}
-                  onPress={() => router.push({ pathname: '/item', params: { id: it.id } })}
-                  style={({ pressed }) => [styles.qmain, pressed && { opacity: 0.7 }]}
+                  accessibilityLabel={`Open ${it.name}, ${it.pct}% yours`}
+                  onPress={() => openItem(it)}
+                  style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
                 >
                   {it.imageUri ? (
-                    <Image source={{ uri: it.imageUri }} style={styles.thumb} contentFit="cover" />
+                    <Image source={{ uri: it.imageUri }} style={styles.avatar} contentFit="cover" />
                   ) : (
-                    <View style={[styles.thumb, styles.thumbEmpty]}>
-                      <Text style={styles.thumbText}>{it.name.slice(0, 1).toUpperCase()}</Text>
+                    <View style={[styles.avatar, styles.avatarEmpty]}>
+                      <Text style={styles.avatarText}>{it.name.slice(0, 1).toUpperCase()}</Text>
                     </View>
                   )}
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.qname} numberOfLines={1}>
+                    <Text style={styles.rowName} numberOfLines={1}>
                       {it.name}
                     </Text>
-                    <Label>{formatMoney(it.priceCents, { whole: true })}</Label>
+                    <Text style={styles.rowSub}>{i === 0 ? `Up next · ${it.pct}%` : `${it.pct}%`}</Text>
                   </View>
-                  {it.pct >= 100 ? <PlusPill>{it.pct}%</PlusPill> : <Text style={styles.qpct}>{it.pct}%</Text>}
+                  {it.pct >= 100 ? (
+                    <PlusPill>{formatMoney(it.priceCents, { whole: true })}</PlusPill>
+                  ) : (
+                    <Text style={styles.rowAmount}>{formatMoney(it.priceCents, { whole: true })}</Text>
+                  )}
                 </Pressable>
-                <View style={styles.moves}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Move ${it.name} up`}
-                    disabled={i === 0}
-                    onPress={() => dispatch({ type: 'moveItem', id: it.id, delta: -1 })}
-                    style={[styles.mini, i === 0 && { opacity: 0.3 }]}
-                  >
-                    <Icon name="chevron-up" size={18} color={colors.blue} />
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Move ${it.name} down`}
-                    disabled={i === alloc.length - 1}
-                    onPress={() => dispatch({ type: 'moveItem', id: it.id, delta: 1 })}
-                    style={[styles.mini, i === alloc.length - 1 && { opacity: 0.3 }]}
-                  >
-                    <Icon name="chevron-down" size={18} color={colors.blue} />
-                  </Pressable>
-                </View>
-              </View>
+
+                {i === 0 && top ? (
+                  <View style={styles.promo}>
+                    <Text style={styles.promoTitle}>{progressLine(top.pct, top.name, state.lastSpendLabel)}</Text>
+                    <Text style={styles.promoSub}>
+                      {top.pct >= 100
+                        ? 'Go get it. Then tap below and the next thing starts filling.'
+                        : `${formatMoney(Math.max(0, top.priceCents - top.gotCents))} to go on ${top.name}.`}
+                    </Text>
+                    {top.pct >= 100 ? (
+                      <View style={styles.promoActions}>
+                        <Pressable accessibilityRole="button" onPress={bought} style={styles.promoBtn}>
+                          <Text style={styles.promoBtnText}>I bought it</Text>
+                        </Pressable>
+                        <ShareCardButton item={top} settings={state.settings} style={{ minHeight: 44 }} />
+                      </View>
+                    ) : (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setShowHours((v) => !v)}
+                        style={styles.promoBtn}
+                      >
+                        <Text style={styles.promoBtnText}>{showHours ? 'Show money' : 'See hours to go'}</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                ) : null}
+              </Fragment>
             ))}
+
+            <View style={{ marginTop: 16 }}>
+              <NotifyOffer onShift={!!state.activeShift} hasItem={!!top && top.pct < 100} />
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -227,61 +272,74 @@ export default function Home() {
   );
 }
 
+const TILE = 48;
+const TILE_ON = 66;
+
 const styles = StyleSheet.create({
-  app: { paddingHorizontal: 18, gap: 18, paddingBottom: 28, maxWidth: 460, width: '100%', alignSelf: 'center' },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  h1: { fontFamily: fonts.extrabold, fontSize: 22, letterSpacing: -0.6, color: colors.ink },
-  live: {
-    backgroundColor: colors.blue,
-    borderRadius: radius.tile,
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  balance: { alignItems: 'center', gap: 4, paddingTop: 2 },
-  balanceName: { fontFamily: fonts.semibold, fontSize: 18, color: colors.ink },
-  big: { fontFamily: fonts.extrabold, fontSize: 64, letterSpacing: -2.5, color: colors.ink, lineHeight: 70 },
-  amountRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' },
-  amount: { fontFamily: fonts.semibold, fontSize: 16, color: colors.sub },
-  hours: { fontFamily: fonts.bold, fontSize: 16, color: colors.blue, marginTop: 4 },
-  circles: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 4 },
-  note: { backgroundColor: colors.mint, borderRadius: radius.tile, paddingVertical: 18, paddingHorizontal: 20 },
-  noteDone: { backgroundColor: colors.mint },
-  msg: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 26, color: colors.ink, letterSpacing: -0.2 },
-  empty: {
-    borderRadius: radius.photo,
-    backgroundColor: colors.mint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 28,
-    gap: 6,
-    minHeight: 260,
-  },
-  doneActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  sheet: {
+  inner: { paddingHorizontal: 20, maxWidth: 480, width: '100%', alignSelf: 'center' },
+  panelTop: {
     backgroundColor: colors.sheet,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    flexGrow: 1,
-    minHeight: 260,
-    paddingTop: 26,
+    borderBottomLeftRadius: 44,
+    borderBottomRightRadius: 44,
+    paddingBottom: 30,
   },
-  sheetInner: { paddingHorizontal: 18, maxWidth: 460, width: '100%', alignSelf: 'center' },
-  hd: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  h2: { fontFamily: fonts.extrabold, fontSize: 26, letterSpacing: -0.7, color: colors.ink },
-  sheetEmpty: { fontFamily: fonts.medium, fontSize: 15, color: colors.sub, paddingVertical: 12 },
-  qrow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
-  qline: { borderTopWidth: 1, borderTopColor: colors.line },
-  qmain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 },
-  thumb: { width: 56, height: 56, borderRadius: 28 },
-  thumbEmpty: { backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' },
-  thumbText: { fontFamily: fonts.extrabold, fontSize: 22, color: '#fff' },
-  qname: { fontFamily: fonts.semibold, fontSize: 17, color: colors.ink },
-  qpct: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
-  moves: { gap: 2 },
-  mini: { width: 44, height: 30, borderRadius: 15, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  panelBottom: {
+    backgroundColor: colors.sheet,
+    borderTopLeftRadius: 44,
+    borderTopRightRadius: 44,
+    marginTop: 5,
+    flexGrow: 1,
+    paddingTop: 30,
+  },
+  pills: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginBottom: 16 },
+  strip: { paddingHorizontal: 20, alignItems: 'flex-end', gap: 10 },
+  tabOn: {
+    backgroundColor: colors.card,
+    paddingTop: 8,
+    paddingHorizontal: 8,
+    paddingBottom: 0,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+  },
+  tabOff: { paddingBottom: 12 },
+  tile: { width: TILE, height: TILE, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  tileOn: { width: TILE_ON, height: TILE_ON, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  tileImg: { width: '100%', height: '100%' },
+  tileLetter: { fontFamily: fonts.extrabold, fontSize: 22, color: colors.blue },
+  card: { backgroundColor: colors.card, borderRadius: 30, padding: 12, paddingLeft: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cardText: { flex: 1, paddingVertical: 8 },
+  cardName: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink },
+  big: { fontFamily: fonts.bold, fontSize: 38, lineHeight: 46, letterSpacing: -1.4, color: colors.ink, marginTop: 6 },
+  cardSub: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink, marginTop: 4 },
+  cardPhoto: { width: 124 },
+  pricePill: { position: 'absolute', right: 8, bottom: 8, backgroundColor: colors.blue, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 },
+  priceText: { fontFamily: fonts.bold, fontSize: 13, color: '#fff' },
+  empty: { padding: 24, alignItems: 'center', gap: 6, minHeight: 220, justifyContent: 'center' },
+  emptyTitle: { fontFamily: fonts.extrabold, fontSize: 24, letterSpacing: -0.5, color: colors.ink, textAlign: 'center' },
+  circles: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 22 },
+  hd: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  h2: { fontFamily: fonts.bold, fontSize: 25, letterSpacing: -0.6, color: colors.ink },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 10, minHeight: 68 },
+  avatar: { width: 50, height: 50, borderRadius: 25 },
+  avatarEmpty: { backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: fonts.extrabold, fontSize: 22, color: '#fff' },
+  rowName: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink },
+  rowSub: { fontFamily: fonts.medium, fontSize: 15, color: colors.sub, marginTop: 2 },
+  rowAmount: { fontFamily: fonts.semibold, fontSize: 17, color: colors.ink },
+  promo: { backgroundColor: colors.dark, borderRadius: 30, padding: 22, gap: 8, marginVertical: 8 },
+  promoTitle: { fontFamily: fonts.bold, fontSize: 21, lineHeight: 27, letterSpacing: -0.4, color: '#fff' },
+  promoSub: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: '#E9E6E0' },
+  promoActions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
+  promoBtn: {
+    alignSelf: 'flex-start',
+    minHeight: 46,
+    paddingHorizontal: 22,
+    borderRadius: 999,
+    backgroundColor: colors.mintStrong,
+    justifyContent: 'center',
+    marginTop: 6,
+  },
+  promoBtnText: { fontFamily: fonts.bold, fontSize: 17, color: '#0C2A28' },
   toast: {
     position: 'absolute',
     alignSelf: 'center',

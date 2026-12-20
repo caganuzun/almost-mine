@@ -14,6 +14,12 @@ type Props = {
   pct: number;
   /** Stable id of the item, so a new item taking the spot does not animate or celebrate. Defaults to name. */
   itemKey?: string;
+  /** Photo height; defaults to 300. */
+  height?: number;
+  /** Hide the name and price tags (when the card around it shows them). */
+  bare?: boolean;
+  /** Corner radius; defaults to the photo radius. */
+  rounded?: number;
 };
 
 /**
@@ -24,7 +30,7 @@ type Props = {
  * confetti falls and an "It's all yours!" badge pops in.
  * TODO: verify the blend on a real iPhone and Android device.
  */
-export function FillPhoto({ uri, name, price, pct, itemKey }: Props) {
+export function FillPhoto({ uri, name, price, pct, itemKey, height = PHOTO_H, bare, rounded }: Props) {
   const p = clampPct(pct);
   const key = itemKey ?? name;
   const reduceMotion = useReducedMotion();
@@ -32,7 +38,7 @@ export function FillPhoto({ uri, name, price, pct, itemKey }: Props) {
   const shown = useSharedValue(p);
   const prev = useRef<{ key: string; pct: number } | null>(null);
   const [burst, setBurst] = useState(0);
-  const [size, setSize] = useState({ width: 0, height: PHOTO_H });
+  const [size, setSize] = useState({ width: 0, height });
 
   useEffect(() => {
     const before = prev.current;
@@ -59,7 +65,7 @@ export function FillPhoto({ uri, name, price, pct, itemKey }: Props) {
   }
 
   return (
-    <View style={styles.wrap} accessibilityLabel={`${name}, ${p}% yours`} onLayout={onLayout}>
+    <View style={[styles.wrap, { height }, rounded !== undefined && { borderRadius: rounded }]} accessibilityLabel={`${name}, ${p}% yours`} onLayout={onLayout}>
       {uri ? (
         <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
@@ -74,7 +80,7 @@ export function FillPhoto({ uri, name, price, pct, itemKey }: Props) {
               source={{ uri }}
               contentFit="cover"
               // Same height as the photo so it lines up with the color image below.
-              style={styles.webGray}
+              style={[styles.webGray, { height }]}
             />
           ) : null}
       </Animated.View>
@@ -82,15 +88,19 @@ export function FillPhoto({ uri, name, price, pct, itemKey }: Props) {
 
       <Celebration visible={p >= 100} burst={burst} reduceMotion={reduceMotion} width={size.width} height={size.height} />
 
-      <View style={styles.tag}>
-        <Text style={styles.tagSmall}>Up next</Text>
-        <Text style={styles.tagName} numberOfLines={1}>
-          {name}
-        </Text>
-      </View>
-      <View style={styles.price}>
-        <Text style={styles.priceText}>{price}</Text>
-      </View>
+      {bare ? null : (
+        <>
+          <View style={styles.tag}>
+            <Text style={styles.tagSmall}>Up next</Text>
+            <Text style={styles.tagName} numberOfLines={1}>
+              {name}
+            </Text>
+          </View>
+          <View style={styles.price}>
+            <Text style={styles.priceText}>{price}</Text>
+          </View>
+        </>
+      )}
     </View>
   );
 }
