@@ -79,7 +79,21 @@ export default function SignIn() {
   }
 
   function google() {
-    if (Platform.OS === 'web') return setNote('Google sign-in works in the phone app.');
+    if (Platform.OS === 'web') {
+      // On the website Google takes over the page and comes back to /auth-callback with a code.
+      setError(null);
+      setBusy('google');
+      supabase.auth
+        .signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/auth-callback` } })
+        .then(({ error: e }) => {
+          if (e) throw e;
+        })
+        .catch((e) => {
+          setError(authErrorText(e));
+          setBusy(null);
+        });
+      return;
+    }
     done(async () => {
       const redirectTo = Linking.createURL('auth-callback');
       const { data, error } = await supabase.auth.signInWithOAuth({
@@ -132,7 +146,7 @@ export default function SignIn() {
         <View style={styles.hero}>
           <Image source={require('../../assets/splash-icon.png')} style={styles.logo} contentFit="contain" />
           <Text style={styles.heroTitle}>Almost Mine</Text>
-          <Text style={styles.heroSub}>Sign in to keep your list safe and see it on any phone.</Text>
+          <Text style={styles.heroSub}>Sign in to keep your list safe and see it on any {Platform.OS === 'web' ? 'device' : 'phone'}.</Text>
         </View>
 
         {step === 'start' && (
@@ -145,7 +159,7 @@ export default function SignIn() {
                 style={{ height: 56 }}
                 onPress={apple}
               />
-            ) : Platform.OS !== 'android' ? (
+            ) : Platform.OS === 'ios' ? (
               <Provider label="Continue with Apple" mark="" dark onPress={apple} busy={busy === 'apple'} />
             ) : null}
             <Provider label="Continue with Google" mark="G" onPress={google} busy={busy === 'google'} />
@@ -209,7 +223,7 @@ export default function SignIn() {
 
         <View style={{ flex: 1 }} />
         {step !== 'start' && <Link label="‹ Other ways to sign in" onPress={() => setStep('start')} center />}
-        <Link label="Not now, keep it on this phone" onPress={notNow} center />
+        <Link label={Platform.OS === 'web' ? 'Not now, keep it in this browser' : 'Not now, keep it on this phone'} onPress={notNow} center />
         <Text style={styles.fine}>Almost Mine never links to your bank. Your list is only yours.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
