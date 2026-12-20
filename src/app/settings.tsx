@@ -1,24 +1,27 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { NotifySettingsRow } from '../components/Notifications';
-import { Sheet } from '../components/Sheet';
-import { Button, Field, ui } from '../components/ui';
-import { parseDollars } from '../lib/money';
+import { NotifySettingsRow, useNotifyStatus } from '../components/Notifications';
+import { Group, Page, pageStyles, Row } from '../components/Page';
+import { Button, ui } from '../components/ui';
+import { appVersion, openFeedback, SUPPORT_EMAIL } from '../lib/appInfo';
+import { buildExport } from '../lib/exportData';
+import { formatMoney } from '../lib/money';
+import { PLUS_PERIOD, PLUS_PRICE } from '../lib/plus';
+import { saveExport } from '../lib/saveExport';
 import { useAccount } from '../store/Account';
 import { useAppStore } from '../store/AppStore';
-import { colors, fonts } from '../theme';
+import { colors } from '../theme';
 
 export default function Settings() {
   const { state, dispatch } = useAppStore();
-  const [rate, setRate] = useState((state.settings.hourlyCents / 100).toString());
-  const [share, setShare] = useState(state.settings.sharePct.toString());
-  const [error, setError] = useState<string | null>(null);
   const [confirmErase, setConfirmErase] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const { hourlyCents, sharePct } = state.settings;
+  const notify = useNotifyStatus();
   const account = useAccount();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [accountNote, setAccountNote] = useState<string | null>(null);
 
   async function signOut() {
     await account.signOut();
@@ -27,61 +30,16 @@ export default function Settings() {
   }
 
   async function deleteAccount() {
+    setNote(null);
     try {
       await account.deleteAccount();
       router.dismissAll();
       router.replace('/sign-in');
     } catch {
-      setAccountNote("Couldn't reach the server. Try again in a bit.");
+      setConfirmDelete(false);
+      setNote('Couldn\u2019t reach the server. Try again in a moment.');
     }
   }
-
-  const accountTile = (
-    <View style={[ui.tile, { gap: 10, marginTop: 4 }]}>
-      <Text style={ui.label}>Account</Text>
-      {account.session ? (
-        <>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink }}>
-            {account.email ?? 'Signed in'}
-          </Text>
-          <Text style={[ui.label, { fontSize: 14 }]}>Your list is backed up and comes with you to a new phone.</Text>
-          {confirmDelete ? (
-            <View style={{ gap: 10 }}>
-              <Text style={[ui.label, { fontSize: 15 }]}>
-                This deletes your account and the copy we keep. This phone keeps its own copy until you erase it.
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Button title="Delete account" onPress={deleteAccount} style={{ flex: 1, backgroundColor: colors.sub }} />
-                <Button title="Keep it" kind="secondary" onPress={() => setConfirmDelete(false)} style={{ flex: 1 }} />
-              </View>
-            </View>
-          ) : (
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Button title="Sign out" kind="secondary" onPress={signOut} style={{ flex: 1, backgroundColor: colors.soft }} />
-              <Button
-                title="Delete account"
-                kind="secondary"
-                onPress={() => setConfirmDelete(true)}
-                style={{ flex: 1, backgroundColor: colors.soft }}
-              />
-            </View>
-          )}
-          {accountNote && <Text style={[ui.label, { fontSize: 14 }]}>{accountNote}</Text>}
-        </>
-      ) : (
-        <>
-          <Text style={[ui.label, { fontSize: 14 }]}>Everything is on this phone only. Sign in to back it up.</Text>
-          <Button
-            title="Sign in"
-            onPress={() => {
-              router.dismissAll();
-              router.push('/sign-in');
-            }}
-          />
-        </>
-      )}
-    </View>
-  );
 
   function erase() {
     dispatch({ type: 'reset' });
@@ -90,51 +48,96 @@ export default function Settings() {
     router.replace('/welcome');
   }
 
-  const eraseRow = confirmErase ? (
-    <View style={{ gap: 10, marginTop: 12 }}>
-      <Text style={[ui.label, { fontSize: 15 }]}>This erases your list, shifts and history on this phone. It can&apos;t be undone.</Text>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button title="Yes, erase all" onPress={erase} style={{ flex: 1, backgroundColor: colors.sub }} />
-        <Button title="Keep it" kind="secondary" onPress={() => setConfirmErase(false)} style={{ flex: 1 }} />
-      </View>
-    </View>
-  ) : (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => setConfirmErase(true)}
-      style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 12 }}
-    >
-      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.sub }}>Erase all my data</Text>
-    </Pressable>
-  );
-
-  const footer = (
-    <>
-      {accountTile}
-      {eraseRow}
-    </>
-  );
-
-  function save() {
-    const hourlyCents = parseDollars(rate);
-    const sharePct = Math.round(Number(share));
-    if (!hourlyCents) return setError('Add your hourly pay, like 18.50.');
-    if (!(sharePct >= 1 && sharePct <= 100)) return setError('Pick a share between 1 and 100.');
-    dispatch({ type: 'updateSettings', settings: { hourlyCents, sharePct }, now: Date.now() });
-    router.back();
+  async function download() {
+    setNote(null);
+    try {
+      await saveExport(buildExport(state, Date.now()));
+    } catch {
+      setNote('Couldn\u2019t save the file. Try again in a moment.');
+    }
   }
 
   return (
-    <Sheet title="Your pay" submitTitle="Save" onSubmit={save} error={error} footer={footer}>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Field label="Hourly pay ($)" keyboardType="decimal-pad" value={rate} onChangeText={setRate} />
+    <Page title="Settings">
+      <Group title="Account">
+        {account.session ? (
+          <>
+            <Row first label={account.email ?? 'Signed in'} value="Backed up" />
+            <Row label="Sign out" onPress={signOut} />
+            <Row tone="quiet" label="Delete account" onPress={() => setConfirmDelete(true)} />
+          </>
+        ) : (
+          <Row first label="Sign in to back up" onPress={() => router.push('/sign-in')} hint="Keeps your list safe on a new phone" />
+        )}
+      </Group>
+      {confirmDelete ? (
+        <View style={[ui.tile, { gap: 10 }]}>
+          <Text style={[ui.label, { fontSize: 15 }]}>
+            This deletes your account and its backup. This phone keeps its own copy until you erase it.
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Delete account" onPress={deleteAccount} style={{ flex: 1, backgroundColor: colors.sub }} />
+            <Button title="Keep it" kind="secondary" onPress={() => setConfirmDelete(false)} style={{ flex: 1, backgroundColor: colors.soft }} />
+          </View>
         </View>
-        <View style={{ flex: 1 }}>
-          <Field label="Share for wants (%)" keyboardType="number-pad" value={share} onChangeText={setShare} />
+      ) : null}
+
+      <Group title="Your pay">
+        <Row
+          first
+          label="Hourly pay"
+          value={`${formatMoney(hourlyCents)}/hr`}
+          onPress={() => router.push('/pay')}
+          hint="Change your hourly pay and share"
+        />
+        <Row label="Share for wants" value={`${sharePct}%`} onPress={() => router.push('/pay')} />
+      </Group>
+
+      {notify.permission === 'unsupported' ? null : (
+        <View style={[ui.tile, { gap: 10 }]}>
+          <NotifySettingsRow />
         </View>
-      </View>
-      <NotifySettingsRow />
-    </Sheet>
+      )}
+
+      <Group title="Almost Mine Plus">
+        <Row first label={'See what\u2019s in Plus'} value={`${PLUS_PRICE}/${PLUS_PERIOD}`} onPress={() => router.push('/plus')} />
+      </Group>
+
+      <Group title="Help">
+        <Row first label="Questions and answers" onPress={() => router.push('/help')} />
+        {SUPPORT_EMAIL ? (
+          <Row
+            label="Send feedback"
+            onPress={openFeedback}
+          />
+        ) : null}
+      </Group>
+
+      <Group title="Privacy">
+        <Row first label="Privacy policy" onPress={() => router.push('/privacy')} />
+        <Row label="Terms of use" onPress={() => router.push('/terms')} />
+        <Row label="Download my data" onPress={download} hint="Saves a copy of everything as a file" />
+      </Group>
+      {note ? <Text style={pageStyles.note}>{note}</Text> : null}
+
+      {confirmErase ? (
+        <View style={[ui.tile, { gap: 10 }]}>
+          <Text style={[ui.label, { fontSize: 15 }]}>
+            This erases your list, shifts and history on this phone{account.session ? ' and in your backup' : ''}. It
+            can&apos;t be undone.
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Yes, erase all" onPress={erase} style={{ flex: 1, backgroundColor: colors.sub }} />
+            <Button title="Keep it" kind="secondary" onPress={() => setConfirmErase(false)} style={{ flex: 1, backgroundColor: colors.soft }} />
+          </View>
+        </View>
+      ) : (
+        <Group>
+          <Row first tone="quiet" label="Erase all my data" onPress={() => setConfirmErase(true)} />
+        </Group>
+      )}
+
+      <Text style={pageStyles.note}>Almost Mine {appVersion()}</Text>
+    </Page>
   );
 }

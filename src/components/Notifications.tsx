@@ -37,7 +37,7 @@ async function refresh() {
   }
 }
 
-function useNotifyStatus() {
+export function useNotifyStatus() {
   const p = useSyncExternalStore(subscribe, () => permission);
   const d = useSyncExternalStore(subscribe, () => dismissed);
   return { permission: p, dismissed: d };
