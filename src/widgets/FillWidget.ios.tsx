@@ -23,10 +23,10 @@ import { WIDGET_NAME, initialWidgetProps } from './config';
 
 const FillWidget = (props: WidgetProps, env: WidgetEnvironment) => {
   'widget';
-  const BLUE = '#1E3BD0';
-  const NAVY = '#0B1430';
-  const SUB = '#4F5A78';
-  const PHOTO_BG = '#DADFE7';
+  const BLUE = '#0C4F49';
+  const NAVY = '#1D1C1A';
+  const SUB = '#6F6A62';
+  const PHOTO_BG = '#E3DDD3';
   const FULL = 10000;
   const pctText = `${props.pct}%`;
 
@@ -54,7 +54,7 @@ const FillWidget = (props: WidgetProps, env: WidgetEnvironment) => {
 
   if (env.widgetFamily === 'systemMedium') {
     return (
-      <HStack spacing={12} modifiers={[containerBackground('#FFFFFF', 'widget'), widgetURL('almostmine://'), padding({ all: 14 })]}>
+      <HStack spacing={12} modifiers={[containerBackground('#FAF8F4', 'widget'), widgetURL('almostmine://'), padding({ all: 14 })]}>
         <ZStack modifiers={[frame({ width: 124, height: 124 }), background(PHOTO_BG), cornerRadius(18), clipped()]}>
           {photo}
         </ZStack>

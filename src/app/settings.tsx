@@ -58,7 +58,7 @@ export default function Settings() {
   }
 
   return (
-    <Page title="Settings">
+    <Page title="Settings" tabBar>
       <Group title="Account">
         {account.session ? (
           <>

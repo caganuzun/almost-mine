@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { pageStyles } from '../components/Page';
+import { CloseButton } from '../components/Sheet';
 import { Button } from '../components/ui';
 import { FREE_FEATURES, PLUS_FEATURES, PLUS_ON_SALE, PLUS_PERIOD, PLUS_PRICE } from '../lib/plus';
 import { colors, fonts, radius } from '../theme';
@@ -11,8 +12,9 @@ import { colors, fonts, radius } from '../theme';
 export default function Plus() {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.sheet }}>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 28 }]}>
+        <CloseButton />
         <View style={styles.hero}>
           <Text style={styles.kicker}>Almost Mine Plus</Text>
           <Text accessibilityRole="header" style={styles.h1}>
@@ -68,7 +70,7 @@ const styles = StyleSheet.create({
   price: { fontFamily: fonts.extrabold, fontSize: 34, letterSpacing: -1, color: '#fff', marginTop: 6 },
   per: { fontFamily: fonts.semibold, fontSize: 16, letterSpacing: 0, color: colors.blueSub },
   small: { fontFamily: fonts.medium, fontSize: 14, color: colors.blueSub },
-  card: { backgroundColor: colors.tile, borderRadius: radius.tile, padding: 16, gap: 8 },
+  card: { backgroundColor: colors.card, borderRadius: radius.tile, padding: 16, gap: 8 },
   cardTitle: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginBottom: 2 },
   line: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   mark: { width: 16, fontFamily: fonts.extrabold, fontSize: 16, color: colors.blue },

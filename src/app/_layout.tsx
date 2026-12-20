@@ -54,11 +54,11 @@ export default function RootLayout() {
             <Stack.Screen name="sign-in" options={{ gestureEnabled: false }} />
             <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
             <Stack.Screen name="item" />
-            <Stack.Screen name="history" />
+            <Stack.Screen name="history" options={{ animation: 'fade' }} />
             <Stack.Screen name="add-item" options={{ presentation: 'modal' }} />
             <Stack.Screen name="edit-item" options={{ presentation: 'modal' }} />
             <Stack.Screen name="log-spend" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="settings" />
+            <Stack.Screen name="settings" options={{ animation: 'fade' }} />
             <Stack.Screen name="pay" options={{ presentation: 'modal' }} />
             <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
             <Stack.Screen name="help" />

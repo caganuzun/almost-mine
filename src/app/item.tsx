@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FillPhoto } from '../components/FillPhoto';
 import { ShareCardButton } from '../components/ShareCard';
-import { Button, Label, Tile, ui } from '../components/ui';
+import { BackButton } from '../components/Page';
+import { Button, Chip, Label, PillBar, PillIcon, PlusPill, Tile } from '../components/ui';
 import { allocate, formatMoney, hoursLeft, shiftEarnedCents } from '../lib/money';
 import { shopLinks } from '../lib/productPage';
 import { useAppStore, useTicker } from '../store/AppStore';
@@ -48,45 +49,36 @@ export default function ItemDetail() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 28 }]}>
         <View style={styles.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.icon}>
-            <Text style={styles.iconText}>‹</Text>
-          </Pressable>
+          <BackButton />
           <Label>{idx === 0 ? 'Up next' : `#${idx + 1} on your list`}</Label>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Edit ${it.name}`}
-            onPress={() => router.push({ pathname: '/edit-item', params: { id: it.id } })}
-            style={[styles.icon, { width: 64 }]}
-          >
-            <Text style={styles.editText}>Edit</Text>
-          </Pressable>
+          <PillBar style={{ height: 52 }}>
+            <PillIcon
+              icon="create-outline"
+              label={`Edit ${it.name}`}
+              onPress={() => router.push({ pathname: '/edit-item', params: { id: it.id } })}
+            />
+          </PillBar>
         </View>
 
         <FillPhoto itemKey={it.id} uri={it.imageUri} name={it.name} price={formatMoney(it.priceCents, { whole: true })} pct={it.pct} />
 
-        <View style={styles.row}>
-          <Tile style={{ flex: 1 }}>
-            <Label>Already yours</Label>
-            <Text style={ui.num}>{it.pct}%</Text>
-            <Label>
-              {formatMoney(it.gotCents)} of {formatMoney(it.priceCents, { whole: true })}
-            </Label>
-          </Tile>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Show work hours still to go"
-            onPress={() => setShowHours((v) => !v)}
-            style={[ui.tile, { flex: 1 }]}
-          >
-            <Label>Still to go</Label>
-            <Text style={styles.hours}>
-              {it.pct >= 100
-                ? 'All yours'
-                : showHours
-                  ? `${hoursLeft(it.priceCents - it.gotCents, state.settings) ?? '?'} hrs of work`
-                  : 'Tap to see'}
-            </Text>
-          </Pressable>
+        <View style={styles.balance}>
+          <Text style={styles.balanceName}>Already yours</Text>
+          <Text style={styles.big} accessibilityLabel={`${it.pct} percent`}>
+            {it.pct}%
+          </Text>
+          <Text style={styles.amount}>
+            {formatMoney(it.gotCents)} of {formatMoney(it.priceCents, { whole: true })}
+          </Text>
+          {it.pct >= 100 ? (
+            <PlusPill>All yours</PlusPill>
+          ) : (
+            <Chip
+              icon={showHours ? 'eye-off-outline' : 'eye-outline'}
+              title={showHours ? `${hoursLeft(it.priceCents - it.gotCents, state.settings) ?? '?'} hrs of work to go` : 'Hours still to go'}
+              onPress={() => setShowHours((v) => !v)}
+            />
+          )}
         </View>
 
         {it.pct >= 100 ? <ShareCardButton item={it} settings={state.settings} /> : null}
@@ -149,21 +141,20 @@ export default function ItemDetail() {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 16, gap: 12, maxWidth: 430, width: '100%', alignSelf: 'center' },
+  body: { paddingHorizontal: 18, gap: 14, maxWidth: 430, width: '100%', alignSelf: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  icon: { minWidth: 44, height: 44, borderRadius: 999, backgroundColor: colors.tile, alignItems: 'center', justifyContent: 'center' },
-  iconText: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 28, color: colors.ink },
-  editText: { fontFamily: fonts.bold, fontSize: 15, color: colors.blue },
-  row: { flexDirection: 'row', gap: 12 },
-  hours: { fontFamily: fonts.extrabold, fontSize: 18, color: colors.ink, marginTop: 4 },
+  balance: { alignItems: 'center', gap: 6, paddingVertical: 4 },
+  balanceName: { fontFamily: fonts.semibold, fontSize: 18, color: colors.ink },
+  big: { fontFamily: fonts.extrabold, fontSize: 56, letterSpacing: -2, lineHeight: 62, color: colors.ink },
+  amount: { fontFamily: fonts.semibold, fontSize: 16, color: colors.sub, marginBottom: 6 },
   h2: { fontFamily: fonts.extrabold, fontSize: 18, letterSpacing: -0.3, color: colors.ink },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  fact: { backgroundColor: colors.soft, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, minWidth: '30%', flexGrow: 1 },
+  fact: { backgroundColor: colors.card, borderRadius: 18, paddingVertical: 8, paddingHorizontal: 12, minWidth: '30%', flexGrow: 1 },
   factText: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink, marginTop: 2 },
   about: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.sub },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: colors.line },
-  chipText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.card },
+  chipText: { fontFamily: fonts.bold, fontSize: 15, color: colors.blue },
   gone: { flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: colors.bg },
   goneText: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, textAlign: 'center' },
 });
