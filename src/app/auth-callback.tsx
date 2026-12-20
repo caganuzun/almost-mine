@@ -6,16 +6,17 @@ import { supabase } from '../lib/supabase';
 import { useAccount } from '../store/Account';
 import { colors, fonts } from '../theme';
 
-// Google sign-in returns here. On phones the sign-in screen finishes the job; on the website
-// the whole page went to Google, so this screen trades the code for a session.
+// Sign-in links come back here. On the website (Google or email) and for the email link on phones,
+// this screen trades the code for a session. Google on phones is finished by the sign-in screen.
 export default function AuthCallback() {
-  const { code } = useLocalSearchParams<{ code?: string }>();
+  const { code, via } = useLocalSearchParams<{ code?: string; via?: string }>();
+  const handles = Platform.OS === 'web' || via === 'email';
   const { afterSignIn } = useAccount();
   const [failed, setFailed] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof code !== 'string' || started.current) return;
+    if (!handles || typeof code !== 'string' || started.current) return;
     started.current = true;
     supabase.auth
       .exchangeCodeForSession(code)
@@ -25,9 +26,9 @@ export default function AuthCallback() {
         router.replace('/');
       })
       .catch(() => setFailed(true));
-  }, [code, afterSignIn]);
+  }, [code, afterSignIn, handles]);
 
-  if (Platform.OS !== 'web' || typeof code !== 'string') return <Redirect href="/" />;
+  if (!handles || typeof code !== 'string') return <Redirect href="/" />;
   if (failed) return <Redirect href="/sign-in" />;
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, gap: 12 }}>

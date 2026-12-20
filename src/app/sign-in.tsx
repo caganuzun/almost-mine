@@ -24,15 +24,14 @@ import { colors, fonts, radius } from '../theme';
 
 WebBrowser.maybeCompleteAuthSession();
 
-type Step = 'start' | 'email' | 'code';
+type Step = 'start' | 'email' | 'sent';
 
-/** The front door: Apple, Google or an email code. "Not now" keeps everything on this phone. */
+/** The front door: Apple, Google or an email link. "Not now" keeps everything on this phone. */
 export default function SignIn() {
   const insets = useSafeAreaInsets();
   const { afterSignIn, skip } = useAccount();
   const [step, setStep] = useState<Step>('start');
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
   const [busy, setBusy] = useState<null | 'apple' | 'google' | 'email'>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -111,25 +110,20 @@ export default function SignIn() {
     }, 'google');
   }
 
-  async function sendCode() {
+  async function sendLink() {
     if (!looksLikeEmail(email)) return setError('That email looks a little off. Check it once more?');
     setError(null);
     setBusy('email');
-    const { error: e } = await supabase.auth.signInWithOtp({ email: email.trim() });
+    // The email holds a sign-in link. It opens the app (or this website) at /auth-callback,
+    // which finishes the sign-in. Supabase's built-in mailer can't send codes without custom SMTP.
+    const emailRedirectTo =
+      Platform.OS === 'web'
+        ? `${window.location.origin}/auth-callback?via=email`
+        : Linking.createURL('auth-callback', { queryParams: { via: 'email' } });
+    const { error: e } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo } });
     setBusy(null);
     if (e) return setError(authErrorText(e));
-    setCode('');
-    setStep('code');
-  }
-
-  function verify() {
-    const token = code.replace(/\D/g, '');
-    if (token.length < 6) return setError('The code has 6 digits.');
-    done(async () => {
-      const { data, error: e } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' });
-      if (e) throw e;
-      return data.session;
-    }, 'email');
+    setStep('sent');
   }
 
   function notNow() {
@@ -177,7 +171,7 @@ export default function SignIn() {
         {step === 'email' && (
           <View style={styles.card}>
             <Text style={styles.q}>What&apos;s your email?</Text>
-            <Text style={styles.small}>We&apos;ll send a 6-digit code. No password to remember.</Text>
+            <Text style={styles.small}>We&apos;ll email you a sign-in link. No password to remember.</Text>
             <Field
               label="Email"
               value={email}
@@ -187,32 +181,22 @@ export default function SignIn() {
               keyboardType="email-address"
               textContentType="emailAddress"
               placeholder="you@mail.com"
-              onSubmitEditing={sendCode}
+              onSubmitEditing={sendLink}
               autoFocus
             />
-            <Button title={busy === 'email' ? 'Sending…' : 'Send code'} onPress={sendCode} disabled={busy !== null} />
+            <Button title={busy === 'email' ? 'Sending…' : 'Send link'} onPress={sendLink} disabled={busy !== null} />
           </View>
         )}
 
-        {step === 'code' && (
+        {step === 'sent' && (
           <View style={styles.card}>
             <Text style={styles.q}>Check your inbox</Text>
-            <Text style={styles.small}>We sent a code to {email.trim()}.</Text>
-            <Field
-              label="6-digit code"
-              value={code}
-              onChangeText={setCode}
-              keyboardType="number-pad"
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              maxLength={8}
-              placeholder="123456"
-              onSubmitEditing={verify}
-              autoFocus
-            />
-            <Button title={busy === 'email' ? 'Signing in…' : 'Sign in'} onPress={verify} disabled={busy !== null} />
+            <Text style={styles.small}>
+              We sent a sign-in link to {email.trim()}. Open it on this {Platform.OS === 'web' ? 'computer' : 'phone'} and
+              you&apos;re in.
+            </Text>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Link label="Send a new code" onPress={sendCode} />
+              <Link label="Send it again" onPress={sendLink} />
               <Link label="Use another email" onPress={() => setStep('email')} />
             </View>
           </View>

@@ -16,7 +16,7 @@ export const PRIVACY: Section[] = [
   },
   {
     title: 'Your account',
-    body: 'Signing in is optional. If you sign in with Apple, Google or an email code, we keep your email address and a backup copy of the data above (without photos) with our hosting provider, Supabase, in the United States. Only you can read it. If you use Sign in with Apple and hide your email, we only see Apple\u2019s relay address.',
+    body: 'Signing in is optional. If you sign in with Apple, Google or an email link, we keep your email address and a backup copy of the data above (without photos) with our hosting provider, Supabase, in the United States. Only you can read it. If you use Sign in with Apple and hide your email, we only see Apple\u2019s relay address.',
   },
   {
     title: 'Photos',
