@@ -5,9 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const BLUE = '#1E3BD0';
-const BLUE_LIGHT = '#3556EE';
-const FILL = '#FFE27A'; // "paid for" yellow from the theme
+const BLUE = '#0C4F49'; // petrol green from the theme
+const BLUE_LIGHT = '#17877A';
+const FILL = '#7FE3D3'; // mint fill from the theme
 const EMPTY = 'rgba(255,255,255,0.32)';
 const OUT = path.join(process.cwd(), 'assets');
 

@@ -19,10 +19,10 @@ import { WIDGET_NAME, initialWidgetProps } from './config';
 
 const FillWidget = (props: WidgetProps) => {
   'widget';
-  const BLUE = '#1E3BD0';
-  const NAVY = '#0B1430';
-  const SUB = '#4F5A78';
-  const PHOTO_BG = '#DADFE7';
+  const BLUE = '#0C4F49';
+  const NAVY = '#1D1C1A';
+  const SUB = '#6F6A62';
+  const PHOTO_BG = '#E3DDD3';
 
   if (props.empty) {
     return (
@@ -38,7 +38,7 @@ const FillWidget = (props: WidgetProps) => {
   }
 
   return (
-    <Row modifiers={[fillMaxSize(), background('#FFFFFF'), cornerRadius(22), paddingAll(10), openURL('almostmine://')]}>
+    <Row modifiers={[fillMaxSize(), background('#FAF8F4'), cornerRadius(26), paddingAll(10), openURL('almostmine://')]}>
       <Box contentAlignment="center" modifiers={[size(120, 120), background(PHOTO_BG), cornerRadius(16)]}>
         {props.imageUri ? (
           <Image source={{ uri: props.imageUri }} contentScale="crop" modifiers={[fillMaxSize(), cornerRadius(16)]} />
