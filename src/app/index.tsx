@@ -8,10 +8,11 @@ import { Drawing, HowItWorks } from '../components/Drawing';
 import { FillPhoto } from '../components/FillPhoto';
 import { FLOATING_BAR_SPACE, FloatingBar } from '../components/FloatingBar';
 import { NotifyOffer } from '../components/Notifications';
+import { PlusTag, SpareMoney } from '../components/PlusMoments';
 import { ShareCardButton } from '../components/ShareCard';
 import { Button, Icon, PlusPill } from '../components/ui';
 import { boughtToast, progressLine } from '../lib/copy';
-import { allocate, formatMoney, shiftEarnedCents, startOfDay, wholeDollars } from '../lib/money';
+import { allocate, formatMoney, shiftEarnedCents, spareCents, startOfDay, wholeDollars } from '../lib/money';
 import { formatTimer } from '../lib/shiftLength';
 import { addNeedsPlus } from '../lib/plus';
 import type { SymbolName } from '../lib/symbols';
@@ -70,6 +71,7 @@ export default function Home() {
   if (!account.session && !account.skipped) return <Redirect href="/sign-in" />;
   if (!state.onboarded) return <Redirect href="/welcome" />;
 
+  const spare = spareCents(state.poolCents + live, state.items);
   const full = !!shown && shown.pct >= 100;
   const photoH = Math.max(win.height < 620 ? 120 : 210, Math.min(420, win.height - insets.top - insets.bottom - AROUND_PHOTO - (full ? 90 : 0)));
 
@@ -104,6 +106,7 @@ export default function Home() {
                 <View style={[styles.thumbImg, styles.thumbEmpty, { backgroundColor: colors.soft }]}>
                   <Icon name="add" size={30} color={colors.blue} />
                 </View>
+                {addNeedsPlus(state.items.length) ? <PlusTag /> : null}
               </Pressable>
             </ScrollView>
 
@@ -142,6 +145,7 @@ export default function Home() {
                 <Text style={[styles.workText, { color: colors.ink }]}>I got it!</Text>
               </Pressable>
             ) : null}
+            {full && spare >= 100 ? <SpareMoney cents={spare} onPress={addItem} /> : null}
             {full ? <ShareCardButton item={shown} settings={state.settings} /> : null}
           </>
         ) : (
