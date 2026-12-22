@@ -29,8 +29,8 @@ export default function EndShift() {
 
   if (!shift) {
     return (
-      <Sheet title="You are not working now" symbol="work" submitTitle="OK" onSubmit={() => router.back()}>
-        <Text style={ui.label}>Tap Start work on the home screen.</Text>
+      <Sheet title="You are not clocked in" symbol="work" submitTitle="OK" onSubmit={() => router.back()}>
+        <Text style={ui.label}>Tap Clock in on the home screen.</Text>
       </Sheet>
     );
   }
@@ -62,7 +62,7 @@ export default function EndShift() {
     <Sheet
       title="All done?"
       symbol="work"
-      submitTitle="Yes, done"
+      submitTitle="Clock out"
       onSubmit={save}
       error={error}
       footer={
@@ -91,7 +91,7 @@ export default function EndShift() {
 
 const styles = StyleSheet.create({
   earned: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 24 },
-  big: { fontFamily: fonts.extrabold, fontSize: 52, letterSpacing: -2, color: colors.ink },
+  big: { fontFamily: fonts.display, fontSize: 61, color: colors.ink },
   link: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
   linkText: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
 });

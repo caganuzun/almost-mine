@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Section } from '../lib/legal';
 import type { SymbolName } from '../lib/symbols';
-import { colors, fonts, lift, radius } from '../theme';
-import { FLOATING_BAR_SPACE, FloatingBar } from './FloatingBar';
+import { colors, fonts, radius } from '../theme';
+import { TAB_BAR_SPACE, TabBar } from './TabBar';
 import { Drawing } from './Drawing';
 import { Icon } from './ui';
 
@@ -18,7 +18,7 @@ export function Page({ title, children, tabBar }: { title: string; children: Rea
       <ScrollView
         contentContainerStyle={[
           styles.body,
-          { paddingTop: insets.top + 12, paddingBottom: insets.bottom + (tabBar ? FLOATING_BAR_SPACE : 28) },
+          { paddingTop: insets.top + 12, paddingBottom: insets.bottom + (tabBar ? TAB_BAR_SPACE : 28) },
         ]}
       >
         {tabBar ? null : (
@@ -31,7 +31,7 @@ export function Page({ title, children, tabBar }: { title: string; children: Rea
         </Text>
         {children}
       </ScrollView>
-      {tabBar ? <FloatingBar /> : null}
+      {tabBar ? <TabBar /> : null}
     </View>
   );
 }
@@ -81,7 +81,7 @@ export function Row({ symbol, label, value, onPress, first, tone = 'normal', hin
       <Text style={[styles.rowLabel, tone === 'quiet' && { color: colors.sub }]}>{label}</Text>
       <View style={styles.rowEnd}>
         {value ? <Text style={styles.rowValue}>{value}</Text> : null}
-        {onPress ? <Icon name="chevron-forward" size={18} color="#A39C91" /> : null}
+        {onPress ? <Icon name="chevron-forward" size={18} color="#8A938C" /> : null}
       </View>
     </>
   );
@@ -129,8 +129,8 @@ export const pageStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 16, gap: 16, maxWidth: 430, width: '100%', alignSelf: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
-  h1: { fontFamily: fonts.extrabold, fontSize: 32, lineHeight: 38, letterSpacing: -1, color: colors.ink, paddingHorizontal: 4 },
-  icon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.tile, alignItems: 'center', justifyContent: 'center', ...lift },
+  h1: { fontFamily: fonts.display, fontSize: 38, lineHeight: 46, color: colors.ink, paddingHorizontal: 4 },
+  icon: { width: 52, height: 52, borderRadius: radius.button, backgroundColor: colors.tile, alignItems: 'center', justifyContent: 'center' },
   groupTitle: { fontFamily: fonts.bold, fontSize: 15, color: colors.sub, paddingHorizontal: 6 },
   group: { backgroundColor: colors.tile, borderRadius: radius.tile, overflow: 'hidden' },
   row: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },

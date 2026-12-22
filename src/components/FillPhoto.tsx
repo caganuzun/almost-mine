@@ -4,7 +4,7 @@ import { LayoutChangeEvent, Platform, StyleSheet, Text, View } from 'react-nativ
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { clampPct, fillDurationMs, shouldCelebrate } from '../lib/celebrate';
-import { colors, fonts, radius } from '../theme';
+import { colors, fonts } from '../theme';
 import { Celebration } from './Celebration';
 import { SYMBOLS } from './Drawing';
 
@@ -14,6 +14,8 @@ type Props = {
   pct: number;
   /** Stable id of the item, so a new item taking the spot does not animate or celebrate. Defaults to name. */
   itemKey?: string;
+  /** Color of the page behind it, seen through the cut corners and the hole. Defaults to yellow. */
+  page?: string;
   /** Photo height; defaults to 300. */
   height?: number;
 };
@@ -22,13 +24,13 @@ type Props = {
  * The item photo starts black and white and turns to color from the bottom up as it fills.
  * Native: a gray layer with mixBlendMode "saturation" desaturates the unfilled top part.
  * Web: a grayscale copy of the image is clipped over the top part.
- * The unfilled part is also paler, and a bubble with the percentage rides on the color edge,
+ * The unfilled part is also paler, and a flag with the percentage rides on the color edge,
  * so the level is clear even on a black and white product. No photo yet: a drawn gift fills up instead.
  * The color edge glides to each new percentage (Reanimated). When the same item reaches 100%,
  * confetti falls and an "It's all yours!" badge pops in.
  * TODO: verify the blend on a real iPhone and Android device.
  */
-export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H }: Props) {
+export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H, page = colors.bg }: Props) {
   const p = clampPct(pct);
   const key = itemKey ?? name;
   const reduceMotion = useReducedMotion();
@@ -92,6 +94,10 @@ export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H }: Props) 
       </Animated.View>
       <Animated.View style={[styles.haze, grayStyle]} pointerEvents="none" />
       <Animated.View style={[styles.edge, edgeStyle]} pointerEvents="none" />
+      {/* The shape of a price tag: two cut corners and a hole for the string. */}
+      <View style={[styles.corner, { left: -CUT, backgroundColor: page }]} pointerEvents="none" />
+      <View style={[styles.corner, { right: -CUT, backgroundColor: page }]} pointerEvents="none" />
+      <View style={[styles.hole, { backgroundColor: page }]} pointerEvents="none" />
       {p < 100 ? (
         <Animated.View style={[styles.bubble, bubbleStyle]} pointerEvents="none">
           <Text style={styles.bubbleText}>{p}%</Text>
@@ -105,26 +111,26 @@ export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H }: Props) 
 }
 
 const PHOTO_H = 300;
-const BUBBLE_H = 50;
+const BUBBLE_H = 52;
+const CUT = 34;
 
 const styles = StyleSheet.create({
-  wrap: { height: PHOTO_H, borderRadius: radius.photo, overflow: 'hidden', backgroundColor: colors.photoBg },
-  placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mint },
+  wrap: { height: PHOTO_H, overflow: 'hidden', backgroundColor: colors.photoBg },
+  placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  corner: { position: 'absolute', top: -CUT, width: CUT * 2, height: CUT * 2, transform: [{ rotate: '45deg' }] },
+  hole: { position: 'absolute', top: 12, alignSelf: 'center', width: 34, height: 34, borderRadius: 17, borderWidth: 6, borderColor: colors.blue },
   gift: { width: '78%', height: '78%' },
-  haze: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(250,248,244,0.45)' },
+  haze: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(255,255,255,0.4)' },
   bubble: {
     position: 'absolute',
     top: 0,
-    right: 12,
+    right: 0,
     height: BUBBLE_H,
-    paddingHorizontal: 16,
-    borderRadius: 999,
+    paddingHorizontal: 14,
     justifyContent: 'center',
     backgroundColor: colors.blue,
-    borderWidth: 3,
-    borderColor: '#fff',
   },
-  bubbleText: { fontFamily: fonts.extrabold, fontSize: 24, letterSpacing: -0.5, color: '#fff' },
+  bubbleText: { fontFamily: fonts.display, fontSize: 38, lineHeight: 46, color: '#fff' },
   gray: Platform.select({
     web: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
     default: {
@@ -142,9 +148,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 4,
-    backgroundColor: '#fff',
-    shadowColor: colors.teal,
-    shadowOpacity: 0.6,
-    shadowRadius: 1,
+    backgroundColor: colors.blue,
   },
 });

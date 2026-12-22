@@ -4,16 +4,16 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Drawing, HowItWorks } from '../components/Drawing';
+import { Drawing } from '../components/Drawing';
 import { FillPhoto } from '../components/FillPhoto';
 import { ItemForm } from '../components/ItemForm';
 import { ShareCoins } from '../components/ShareCoins';
-import { bigInputWidth, Button, noOutline } from '../components/ui';
+import { bigInputWidth, Button, Icon, noOutline } from '../components/ui';
 import { validateItemDraft, type ItemDraft } from '../lib/item';
 import { DEFAULT_SHARE, checkPay } from '../lib/onboarding';
 import { packWelcomeDraft, readWelcomeDraft, WELCOME_DRAFT_KEY } from '../lib/welcomeDraft';
 import { newId, useAppStore } from '../store/AppStore';
-import { colors, fonts } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 const STEPS = 4;
 const DEMO_PCTS = [10, 40, 70, 100];
@@ -25,7 +25,7 @@ function Demo() {
     const t = setTimeout(() => setI((n) => (n + 1) % DEMO_PCTS.length), i === DEMO_PCTS.length - 1 ? 2600 : 1300);
     return () => clearTimeout(t);
   }, [i]);
-  return <FillPhoto name="Gift" pct={DEMO_PCTS[i]} height={300} />;
+  return <FillPhoto name="Gift" pct={DEMO_PCTS[i]} height={290} />;
 }
 
 /** First run: what it does, first item, hourly pay, share for wants. Then home. */
@@ -104,7 +104,7 @@ export default function Welcome() {
         <View style={styles.top}>
           {step > 0 ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => go(step - 1)} style={styles.back}>
-              <Text style={styles.backText}>‹</Text>
+              <Icon name="arrow-back" size={28} color={colors.blue} />
             </Pressable>
           ) : (
             <View style={styles.back} />
@@ -120,10 +120,10 @@ export default function Welcome() {
         {step === 0 && (
           <View style={styles.center}>
             <Demo />
-            <HowItWorks />
-            <Text accessibilityRole="header" style={styles.h1}>
-              Work. Fill it up. Get it.
+            <Text accessibilityRole="header" style={styles.poster}>
+              Your boss is buying you this.
             </Text>
+            <Text style={styles.small}>You work. It fills up.</Text>
           </View>
         )}
 
@@ -157,7 +157,7 @@ export default function Welcome() {
               <TextInput
                 accessibilityLabel="Hourly pay in dollars"
                 placeholder="18"
-                placeholderTextColor="#BDB5A9"
+                placeholderTextColor="#A7AFA6"
                 keyboardType="decimal-pad"
                 value={pay}
                 onChangeText={(t) => {
@@ -177,7 +177,7 @@ export default function Welcome() {
               <Drawing name="save" size={110} />
             </View>
             <Text accessibilityRole="header" style={styles.h1}>
-              How much for fun?
+              How much for the good stuff?
             </Text>
             <Text style={styles.small}>Tap a coin. The rest is for rent and bills.</Text>
             <ShareCoins pct={sharePct} onChange={setSharePct} />
@@ -227,19 +227,19 @@ const styles = StyleSheet.create({
   legalLink: { fontFamily: fonts.bold, color: colors.blue },
   app: { paddingHorizontal: 16, gap: 12, maxWidth: 430, width: '100%', alignSelf: 'center', flexGrow: 1 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  backText: { fontFamily: fonts.bold, fontSize: 28, color: colors.ink, marginTop: -4 },
+  back: { width: 44, height: 44, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', gap: 6 },
-  dot: { width: 22, height: 6, borderRadius: 3, backgroundColor: colors.line },
+  dot: { width: 22, height: 6, borderRadius: 3, backgroundColor: '#fff' },
   dotOn: { backgroundColor: colors.blue },
   center: { gap: 20 },
-  pic: { alignItems: 'center', marginTop: 12 },
-  h1: { fontFamily: fonts.extrabold, fontSize: 32, lineHeight: 38, letterSpacing: -1, color: colors.ink, textAlign: 'center' },
-  small: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 23, color: colors.sub, textAlign: 'center', marginTop: -10 },
-  payRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  payText: { fontFamily: fonts.extrabold, fontSize: 72, letterSpacing: -2, color: colors.ink },
+  pic: { marginTop: 12 },
+  h1: { fontFamily: fonts.display, fontSize: 50, lineHeight: 48, color: colors.blue },
+  poster: { fontFamily: fonts.display, fontSize: 66, lineHeight: 60, color: colors.blue },
+  small: { fontFamily: fonts.semibold, fontSize: 19, lineHeight: 25, color: colors.ink, marginTop: -8 },
+  payRow: { flexDirection: 'row', alignItems: 'center' },
+  payText: { fontFamily: fonts.display, fontSize: 85, color: colors.ink },
   payInput: { ...noOutline, paddingVertical: 0, paddingHorizontal: 6 },
   error: { fontFamily: fonts.bold, color: colors.error, fontSize: 16, textAlign: 'center' },
   skip: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  skipText: { fontFamily: fonts.bold, fontSize: 15, color: colors.sub },
+  skipText: { fontFamily: fonts.bold, fontSize: 18, color: colors.blue, textDecorationLine: 'underline' },
 });

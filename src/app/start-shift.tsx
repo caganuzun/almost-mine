@@ -10,7 +10,7 @@ import { allocate, formatMoney, parseDollars, wantsPerHourCents } from '../lib/m
 import { parseShiftLength, splitMinutes } from '../lib/shiftLength';
 import { DEFAULT_SHIFT_MINUTES, QUICK_SHIFT_HOURS } from '../lib/startShift';
 import { useAppStore } from '../store/AppStore';
-import { colors, fonts } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 /** Before the timer runs: tap how long the shift is, so it can stop by itself. Pay is one tap away. */
 export default function StartShift() {
@@ -26,8 +26,8 @@ export default function StartShift() {
 
   if (state.activeShift) {
     return (
-      <Sheet title="You are already working" symbol="work" submitTitle="OK" onSubmit={() => router.back()}>
-        <Text style={ui.label}>Tap Stop on the home screen when you are done.</Text>
+      <Sheet title="You are clocked in" symbol="work" submitTitle="OK" onSubmit={() => router.back()}>
+        <Text style={ui.label}>Tap Clock out on the home screen when you are done.</Text>
       </Sheet>
     );
   }
@@ -49,7 +49,7 @@ export default function StartShift() {
   }
 
   return (
-    <Sheet title="How long today?" symbol="work" submitTitle="Start" onSubmit={start} error={error}>
+    <Sheet title="How long today?" symbol="work" submitTitle="Clock in" onSubmit={start} error={error}>
       <View style={styles.grid}>
         {QUICK_SHIFT_HOURS.map((h) => {
           const on = !custom && Number(hours) === h;
@@ -125,16 +125,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 92,
-    borderRadius: 26,
+    borderRadius: radius.button,
     backgroundColor: colors.card,
     borderWidth: 3,
     borderColor: 'transparent',
   },
   on: { borderColor: colors.blue, backgroundColor: colors.mint },
-  num: { fontFamily: fonts.extrabold, fontSize: 36, lineHeight: 42, letterSpacing: -1, color: colors.ink },
+  num: { fontFamily: fonts.display, fontSize: 42, lineHeight: 42, color: colors.ink },
   unit: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub },
   result: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 6 },
-  resultText: { flexShrink: 1, fontFamily: fonts.extrabold, fontSize: 24, letterSpacing: -0.6, color: colors.ink },
+  resultText: { flexShrink: 1, fontFamily: fonts.display, fontSize: 28, color: colors.ink },
   pay: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   payText: { fontFamily: fonts.medium, fontSize: 17, color: colors.sub },
 });

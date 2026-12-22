@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Drawing } from '../components/Drawing';
-import { FLOATING_BAR_SPACE, FloatingBar } from '../components/FloatingBar';
+import { TAB_BAR_SPACE, TabBar } from '../components/TabBar';
 import { Button, Label, PlusPill, Tile } from '../components/ui';
 import {
   dayLabel,
@@ -37,7 +37,7 @@ export default function History() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + FLOATING_BAR_SPACE }]}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
         <Text accessibilityRole="header" style={styles.h1}>
           History
         </Text>
@@ -95,7 +95,7 @@ export default function History() {
         )}
         {entries.some((e) => e.removal) ? <Text style={styles.hint}>Made a mistake? Tap it, then tap Delete.</Text> : null}
       </ScrollView>
-      <FloatingBar />
+      <TabBar />
     </View>
   );
 }
@@ -169,9 +169,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   h1: {
-    fontFamily: fonts.extrabold,
-    fontSize: 32,
-    letterSpacing: -1,
+    fontFamily: fonts.display,
+    fontSize: 38,
     color: colors.ink,
     paddingHorizontal: 4,
     paddingTop: 8,
@@ -184,9 +183,8 @@ const styles = StyleSheet.create({
   },
   monthRow: { flexDirection: 'row', gap: 12 },
   monthNum: {
-    fontFamily: fonts.extrabold,
-    fontSize: 27,
-    letterSpacing: -1,
+    fontFamily: fonts.display,
+    fontSize: 32,
     color: '#fff',
   },
   monthLine: {
@@ -198,7 +196,6 @@ const styles = StyleSheet.create({
   day: {
     fontFamily: fonts.bold,
     fontSize: 20,
-    letterSpacing: -0.4,
     color: colors.ink,
     paddingHorizontal: 4,
     paddingTop: 10,

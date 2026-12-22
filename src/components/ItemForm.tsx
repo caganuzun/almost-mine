@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   more: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   linkBig: {
     minHeight: 66,
-    borderRadius: 26,
+    borderRadius: radius.button,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     paddingVertical: 6,
     paddingHorizontal: 10,
-    borderRadius: 999,
+    borderRadius: radius.button,
     overflow: 'hidden',
   },
 });

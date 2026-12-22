@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { parseDollars } from '../lib/money';
 import { MONEY_KINDS, type SymbolName } from '../lib/symbols';
-import { colors, fonts } from '../theme';
+import { colors, fonts, radius } from '../theme';
 import { Sheet } from './Sheet';
 import { Drawing } from './Drawing';
 import { bigInputWidth, Field, noOutline } from './ui';
@@ -63,7 +63,7 @@ export function MoneyForm({ title, symbol, submitTitle, onSave }: Props) {
           accessibilityLabel="How much, in dollars"
           keyboardType="decimal-pad"
           placeholder="0"
-          placeholderTextColor="#BDB5A9"
+          placeholderTextColor="#A7AFA6"
           value={amount}
           onChangeText={changeAmount}
           style={[styles.amount, { width: bigInputWidth(amount, 36) }]}
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingVertical: 12,
-    borderRadius: 24,
+    borderRadius: radius.button,
     backgroundColor: colors.card,
     borderWidth: 3,
     borderColor: 'transparent',
@@ -106,13 +106,13 @@ const styles = StyleSheet.create({
   on: { borderColor: colors.blue, backgroundColor: colors.mint },
   kindText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  dollar: { fontFamily: fonts.extrabold, fontSize: 48, color: colors.ink },
-  amount: { ...noOutline, fontFamily: fonts.extrabold, fontSize: 56, letterSpacing: -2, color: colors.ink, paddingVertical: 4, paddingHorizontal: 6 },
+  dollar: { fontFamily: fonts.display, fontSize: 57, color: colors.ink },
+  amount: { ...noOutline, fontFamily: fonts.display, fontSize: 66, color: colors.ink, paddingVertical: 4, paddingHorizontal: 6 },
   quick: { flexDirection: 'row', gap: 10 },
   chip: {
     flex: 1,
     minHeight: 56,
-    borderRadius: 20,
+    borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.card,

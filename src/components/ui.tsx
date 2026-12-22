@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 
-import { colors, fonts, lift, radius } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -44,7 +44,9 @@ export function Button({ title, onPress, kind = 'primary', style, disabled, acce
         style,
       ]}
     >
-      <Text style={[ui.buttonText, primary ? { color: '#fff', fontSize: 20 } : { color: colors.blue, fontSize: 16 }]}>
+      <Text
+        style={[ui.buttonText, primary ? { color: '#fff', fontFamily: fonts.display, fontSize: 27 } : { color: colors.blue, fontSize: 16 }]}
+      >
         {title}
       </Text>
     </Pressable>
@@ -72,7 +74,7 @@ export function CircleAction({
       onPress={onPress}
       style={({ pressed }) => [ui.circleWrap, pressed && { opacity: 0.8 }]}
     >
-      <View style={[ui.circle, live && { backgroundColor: colors.teal }]}>
+      <View style={[ui.circle, live && { backgroundColor: colors.stamp }]}>
         <Icon name={icon} size={24} color="#fff" />
       </View>
       <Text style={ui.circleLabel} numberOfLines={1}>
@@ -129,7 +131,7 @@ export function Field({ label, error, style, ...props }: { label: string; error?
   return (
     <View style={{ gap: 6 }}>
       <Text style={ui.fieldLabel}>{label}</Text>
-      <TextInput placeholderTextColor="#A39C91" style={[ui.input, style, !!error && ui.inputError]} {...props} />
+      <TextInput placeholderTextColor="#8A938C" style={[ui.input, style, !!error && ui.inputError]} {...props} />
       {error ? (
         <Text style={ui.fieldError} accessibilityLiveRegion="polite">
           {error}
@@ -150,7 +152,7 @@ export function bigInputWidth(text: string, digit: number): number {
 export const ui = StyleSheet.create({
   tile: { backgroundColor: colors.tile, borderRadius: radius.tile, paddingVertical: 16, paddingHorizontal: 18 },
   label: { fontFamily: fonts.semibold, fontSize: 14, color: colors.sub },
-  num: { fontFamily: fonts.extrabold, fontSize: 26, letterSpacing: -0.8, color: colors.ink },
+  num: { fontFamily: fonts.display, fontSize: 31, color: colors.ink },
   button: {
     minHeight: 54,
     borderRadius: radius.button,
@@ -165,7 +167,7 @@ export const ui = StyleSheet.create({
   circle: {
     width: 52,
     height: 52,
-    borderRadius: 26,
+    borderRadius: radius.button,
     backgroundColor: colors.blue,
     alignItems: 'center',
     justifyContent: 'center',
@@ -175,20 +177,19 @@ export const ui = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.tile,
-    borderRadius: 999,
+    borderRadius: radius.button,
     paddingHorizontal: 8,
     height: 50,
     gap: 4,
-    ...lift,
   },
-  pillIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  pillIcon: { width: 44, height: 44, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     minHeight: 44,
     paddingHorizontal: 18,
-    borderRadius: 999,
+    borderRadius: radius.button,
     backgroundColor: colors.soft,
   },
   chipText: { fontFamily: fonts.bold, fontSize: 15, color: colors.blue },

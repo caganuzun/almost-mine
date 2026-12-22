@@ -2,8 +2,6 @@ import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
 import type { SymbolName } from '../lib/symbols';
-import { colors } from '../theme';
-import { Icon } from './ui';
 
 /** The app's own drawings, made by scripts/symbols/make-symbols.js. */
 export const SYMBOLS: Record<SymbolName, number> = {
@@ -35,14 +33,12 @@ export function HowItWorks({ size = 60 }: { size?: number }) {
   return (
     <View style={styles.row} accessible accessibilityLabel="Work, collect money, get the thing you want">
       <Drawing name="work" size={size} />
-      <Icon name="arrow-forward" size={22} color={colors.teal} />
       <Drawing name="coin" size={size} />
-      <Icon name="arrow-forward" size={22} color={colors.teal} />
       <Drawing name="gift" size={size} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 18 },
 });

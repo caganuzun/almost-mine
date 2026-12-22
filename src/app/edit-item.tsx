@@ -8,7 +8,7 @@ import { Sheet } from '../components/Sheet';
 import { Button, ui } from '../components/ui';
 import { draftFromItem, normalizeLink, validateItemDraft, type ItemDraft } from '../lib/item';
 import { useAppStore } from '../store/AppStore';
-import { colors, fonts } from '../theme';
+import { colors, fonts, radius } from '../theme';
 
 export default function EditItem() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -82,7 +82,7 @@ export default function EditItem() {
 
 const styles = StyleSheet.create({
   footer: { gap: 10, marginTop: 8 },
-  confirm: { gap: 10, backgroundColor: colors.tile, borderRadius: 18, padding: 14 },
+  confirm: { gap: 10, backgroundColor: colors.tile, borderRadius: radius.button, padding: 14 },
   row: { flexDirection: 'row', gap: 10 },
   gone: { flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: colors.bg },
   goneText: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, textAlign: 'center' },

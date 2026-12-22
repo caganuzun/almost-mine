@@ -31,5 +31,5 @@ export function ShareCoins({ pct, onChange }: { pct: number; onChange: (pct: num
 const styles = StyleSheet.create({
   coins: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
   coin: { width: '20%', alignItems: 'center' },
-  line: { fontFamily: fonts.extrabold, fontSize: 26, letterSpacing: -0.6, color: colors.ink, textAlign: 'center' },
+  line: { fontFamily: fonts.display, fontSize: 31, color: colors.ink, textAlign: 'center' },
 });
