@@ -93,7 +93,7 @@ export default function History() {
             </View>
           ))
         )}
-        {entries.some((e) => e.removal) ? <Text style={styles.hint}>Made a mistake? Tap it to delete it.</Text> : null}
+        {entries.some((e) => e.removal) ? <Text style={styles.hint}>Made a mistake? Tap it, then tap Delete.</Text> : null}
       </ScrollView>
       <FloatingBar />
     </View>
