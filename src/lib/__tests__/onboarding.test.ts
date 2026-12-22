@@ -1,13 +1,12 @@
-import { checkItem, checkPay, checkShare, DEFAULT_SHARE, firstItemLine, shareLine, SHARE_CHOICES } from '../onboarding';
+import { checkItem, checkPay, coinsForShare, DEFAULT_SHARE, shareInCoins } from '../onboarding';
 import { initialState, migrate, reducer } from '../reducer';
 import type { Item } from '../types';
 
 const shoes: Item = { id: 'shoes', name: 'Shoes', priceCents: 12000, createdAt: 0 };
 
 describe('welcome checks', () => {
-  it('defaults the share to 20% and offers it as a choice', () => {
+  it('defaults the share to 20%', () => {
     expect(DEFAULT_SHARE).toBe(20);
-    expect(SHARE_CHOICES).toContain(20);
   });
 
   it('reads hourly pay', () => {
@@ -19,16 +18,6 @@ describe('welcome checks', () => {
     expect(checkPay('5000').ok).toBe(false);
   });
 
-  it('reads the share', () => {
-    expect(checkShare('20')).toEqual({ ok: true, value: 20 });
-    expect(checkShare('35%')).toEqual({ ok: true, value: 35 });
-    expect(checkShare('100')).toEqual({ ok: true, value: 100 });
-    expect(checkShare('0').ok).toBe(false);
-    expect(checkShare('101').ok).toBe(false);
-    expect(checkShare('').ok).toBe(false);
-    expect(checkShare('lots').ok).toBe(false);
-  });
-
   it('reads the first item', () => {
     expect(checkItem('  Shoes ', '120')).toEqual({ ok: true, value: { name: 'Shoes', priceCents: 12000 } });
     expect(checkItem('', '120').ok).toBe(false);
@@ -37,22 +26,21 @@ describe('welcome checks', () => {
 });
 
 describe('welcome copy', () => {
-  it('shows what one hour adds', () => {
-    expect(shareLine(2000, 20)).toBe('Every hour of work adds $4 to your wants.');
-    expect(shareLine(1850, 20)).toBe('Every hour of work adds $3.70 to your wants.');
+  it('shows the share as coins, not percent', () => {
+    expect(shareInCoins(20)).toBe('$2 of every $10');
+    expect(shareInCoins(25)).toBe('$2.50 of every $10');
+    expect(shareInCoins(100)).toBe('$10 of every $10');
   });
 
-  it('estimates the first item kindly', () => {
-    // $120 at $4/hr is 30 hours: no hour count up front
-    expect(firstItemLine(12000, 2000, 20)).toBe('Nice pick. Every shift fills it up a little more.');
-    expect(firstItemLine(12000, 2000, 20)).not.toMatch(/\d/);
-    // $30 at $4/hr fits in one 8 hour shift
-    expect(firstItemLine(3000, 2000, 20)).toBe('Nice pick. One good shift and it is yours.');
+  it('always lights between one and ten coins', () => {
+    expect(coinsForShare(1)).toBe(1);
+    expect(coinsForShare(20)).toBe(2);
+    expect(coinsForShare(100)).toBe(10);
   });
 
   it('never uses negative words', () => {
-    const errs = [checkPay(''), checkShare(''), checkItem('', '')].map((c) => (c.ok ? '' : c.error));
-    const all = [shareLine(2000, 20), firstItemLine(12000, 2000, 20), ...errs].join(' ');
+    const errs = [checkPay(''), checkItem('', '')].map((c) => (c.ok ? '' : c.error));
+    const all = [shareInCoins(20), ...errs].join(' ');
     expect(all).not.toMatch(/late|waste|over budget|behind|fail/i);
   });
 });

@@ -16,6 +16,9 @@ describe('parseDollars', () => {
     ['1.200,50', 120050],
     ['1,200.50', 120050],
     ['1.200.000', 120000000],
+    ['$15/hr', 1500],
+    ['15 dollars', 1500],
+    ['18.50 an hour', 1850],
   ])('%s -> %d cents', (input, cents) => expect(parseDollars(input)).toBe(cents));
 
   it.each(['', 'abc', '1.234', '-5', '1.2.3', '12,345,6', '1,2,3'])('rejects %p', (input) => expect(parseDollars(input)).toBeNull());

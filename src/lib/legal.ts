@@ -92,15 +92,15 @@ export const FAQ: Section[] = [
   },
   {
     title: 'I forgot to start a shift.',
-    body: 'No problem. Tap Add past shift on the home screen and enter when you started and finished.',
+    body: 'No problem. Open History, tap Add work I did before and enter how long you worked.',
   },
   {
-    title: 'What does Log spend do?',
-    body: 'If you spend some of the money you set aside, log it and your progress updates honestly. I skipped it does the opposite: the price of something you passed on goes to your list.',
+    title: 'What do I spent and I saved do?',
+    body: 'I spent takes money off your list, so your progress stays honest. I saved does the opposite: the price of something you didn\u2019t buy goes to your list. Made a mistake? Tap it in History to delete it.',
   },
   {
     title: 'How do I change the order?',
-    body: 'Use the up and down arrows next to each item in Your list. Money always goes to the top one first.',
+    body: 'Tap a picture on the home screen to open it, then tap Fill first or Later. Money always goes to the first one.',
   },
   {
     title: 'Does Almost Mine move my money?',

@@ -1,10 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
 import { Sheet } from '../components/Sheet';
 import { ShiftLengthFields } from '../components/ShiftLengthFields';
-import { ui } from '../components/ui';
 import { pastShiftToast } from '../lib/copy';
 import { formatMoney, shiftEarnedCents } from '../lib/money';
 import { parseShiftLength } from '../lib/shiftLength';
@@ -30,10 +28,7 @@ export default function LogShift() {
   }
 
   return (
-    <Sheet title="Add a past shift" submitTitle="Add shift" onSubmit={save} error={error}>
-      <Text style={[ui.label, { fontSize: 15 }]}>
-        At {formatMoney(hourlyCents, { whole: true })}/hr, {sharePct}% goes to your list.
-      </Text>
+    <Sheet title="How long did you work?" symbol="work" submitTitle="Add it" onSubmit={save} error={error}>
       <ShiftLengthFields hours={hours} mins={mins} setHours={setHours} setMins={setMins} />
     </Sheet>
   );

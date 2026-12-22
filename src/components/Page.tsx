@@ -4,8 +4,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Section } from '../lib/legal';
+import type { SymbolName } from '../lib/symbols';
 import { colors, fonts, lift, radius } from '../theme';
 import { FLOATING_BAR_SPACE, FloatingBar } from './FloatingBar';
+import { Drawing } from './Drawing';
 import { Icon } from './ui';
 
 /** A full screen with a back button and a title, for settings and the info pages. */
@@ -63,6 +65,7 @@ export function Group({ title, children }: { title?: string; children: ReactNode
 }
 
 type RowProps = {
+  symbol?: SymbolName;
   label: string;
   value?: string;
   onPress?: () => void;
@@ -71,9 +74,10 @@ type RowProps = {
   hint?: string;
 };
 
-export function Row({ label, value, onPress, first, tone = 'normal', hint }: RowProps) {
+export function Row({ symbol, label, value, onPress, first, tone = 'normal', hint }: RowProps) {
   const content = (
     <>
+      {symbol ? <Drawing name={symbol} size={32} /> : null}
       <Text style={[styles.rowLabel, tone === 'quiet' && { color: colors.sub }]}>{label}</Text>
       <View style={styles.rowEnd}>
         {value ? <Text style={styles.rowValue}>{value}</Text> : null}
@@ -131,7 +135,7 @@ const styles = StyleSheet.create({
   group: { backgroundColor: colors.tile, borderRadius: radius.tile, overflow: 'hidden' },
   row: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  rowLabel: { flexShrink: 1, fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
+  rowLabel: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
   rowEnd: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rowValue: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub },
   section: { padding: 16, gap: 6 },

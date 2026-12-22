@@ -11,7 +11,8 @@ import { savePhoto } from '../lib/photoStore';
 import { useAccount } from '../store/Account';
 import { newId } from '../store/AppStore';
 import { colors, fonts, radius } from '../theme';
-import { Button, Field, ui } from './ui';
+import { Drawing } from './Drawing';
+import { Button, Field, Icon, ui } from './ui';
 
 type Props = { draft: ItemDraft; onChange: (d: ItemDraft) => void };
 
@@ -20,6 +21,7 @@ export function ItemForm({ draft, onChange }: Props) {
   const set = (patch: Partial<ItemDraft>) => onChange({ ...draft, ...patch });
   const setDetail = (patch: Partial<ItemDetails>) => set({ details: { ...draft.details, ...patch } });
   const { session } = useAccount();
+  const [more, setMore] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [linkNote, setLinkNote] = useState<string | null>(null);
   const [guessing, setGuessing] = useState(false);
@@ -36,7 +38,7 @@ export function ItemForm({ draft, onChange }: Props) {
     setLinkNote(null);
     const info = await fetchProductInfo(url);
     setFetching(false);
-    if (!info) return setLinkNote("This store didn't share its details. You can type them in below.");
+    if (!info) return setLinkNote("This store didn't share its details. You can type them in.");
     onChange(mergeProductInfo({ ...draft, link: url }, info));
     setLinkNote('Filled in what the store shared. Check the price.');
   }
@@ -60,28 +62,6 @@ export function ItemForm({ draft, onChange }: Props) {
 
   return (
     <>
-      <Field
-        label="Paste a link (optional)"
-        placeholder="nike.com/..."
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-        value={draft.link}
-        onChangeText={(link) => set({ link })}
-      />
-      {draft.link.trim() ? (
-        <View style={styles.fillRow}>
-          <Button
-            title={fetching ? 'Looking…' : 'Fill in from link'}
-            kind="secondary"
-            onPress={fillFromLink}
-            disabled={fetching}
-            style={{ flex: 1, minHeight: 48 }}
-          />
-          {fetching ? <ActivityIndicator color={colors.blue} /> : null}
-        </View>
-      ) : null}
-      {linkNote ? <Text style={ui.label}>{linkNote}</Text> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={draft.imageUri ? 'Change photo' : 'Choose a photo'}
@@ -94,7 +74,10 @@ export function ItemForm({ draft, onChange }: Props) {
             <Text style={styles.badge}>Change photo</Text>
           </>
         ) : (
-          <Text style={styles.photoText}>+ Add a photo</Text>
+          <>
+            <Drawing name="photo" size={84} />
+            <Text style={styles.photoText}>Add a photo</Text>
+          </>
         )}
       </Pressable>
       {guessing ? (
@@ -103,26 +86,61 @@ export function ItemForm({ draft, onChange }: Props) {
           <Text style={ui.label}>Taking a look at your photo…</Text>
         </View>
       ) : null}
-      <Field label="Name" placeholder="Denim jacket" value={draft.name} onChangeText={(name) => set({ name })} />
+      <Field label="What is it?" placeholder="Denim jacket" value={draft.name} onChangeText={(name) => set({ name })} />
       <Field
-        label="Price ($)"
+        label="How much? ($)"
         placeholder="80"
         keyboardType="decimal-pad"
         value={draft.price}
         onChangeText={(price) => set({ price })}
       />
-      <Text style={styles.group}>About it (optional)</Text>
-      <Field label="Brand" placeholder="Levi's" value={draft.details?.brand ?? ''} onChangeText={(brand) => setDetail({ brand })} />
-      <Field label="Type" placeholder="Jacket" value={draft.details?.kind ?? ''} onChangeText={(kind) => setDetail({ kind })} />
-      <Field label="Where to buy" placeholder="levi.com" value={draft.details?.store ?? ''} onChangeText={(store) => setDetail({ store })} />
-      <Field
-        label="What it is"
-        placeholder="Dark wash, size M"
-        multiline
-        value={draft.details?.about ?? ''}
-        onChangeText={(about) => setDetail({ about })}
-        style={[ui.input, { minHeight: 72, textAlignVertical: 'top' }]}
-      />
+      {more ? (
+        <>
+          <Field
+            label="Paste a link"
+            placeholder="nike.com/..."
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            value={draft.link}
+            onChangeText={(link) => set({ link })}
+          />
+          {draft.link.trim() ? (
+            <View style={styles.fillRow}>
+              <Button
+                title={fetching ? 'Looking…' : 'Fill in from link'}
+                kind="secondary"
+                onPress={fillFromLink}
+                disabled={fetching}
+                style={{ flex: 1, minHeight: 48 }}
+              />
+              {fetching ? <ActivityIndicator color={colors.blue} /> : null}
+            </View>
+          ) : null}
+          {linkNote ? <Text style={ui.label}>{linkNote}</Text> : null}
+          <Field label="Brand" placeholder="Levi's" value={draft.details?.brand ?? ''} onChangeText={(brand) => setDetail({ brand })} />
+          <Field label="Type" placeholder="Jacket" value={draft.details?.kind ?? ''} onChangeText={(kind) => setDetail({ kind })} />
+          <Field
+            label="Where to buy"
+            placeholder="levi.com"
+            value={draft.details?.store ?? ''}
+            onChangeText={(store) => setDetail({ store })}
+          />
+          <Field
+            label="What it is"
+            placeholder="Dark wash, size M"
+            multiline
+            value={draft.details?.about ?? ''}
+            onChangeText={(about) => setDetail({ about })}
+            style={[ui.input, { minHeight: 72, textAlignVertical: 'top' }]}
+          />
+        </>
+      ) : (
+        <Pressable accessibilityRole="button" onPress={() => setMore(true)} style={styles.more}>
+          <Icon name="link-outline" size={20} color={colors.blue} />
+          <Text style={styles.moreText}>Add a link</Text>
+        </Pressable>
+      )}
       <Text style={ui.label}>
         {session ? 'Photos are backed up to your account. Other users can\u2019t see them.' : 'Photos stay on this device.'}
       </Text>
@@ -132,7 +150,8 @@ export function ItemForm({ draft, onChange }: Props) {
 
 const styles = StyleSheet.create({
   fillRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  group: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, marginTop: 6 },
+  more: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  moreText: { fontFamily: fonts.bold, fontSize: 17, color: colors.blue },
   photo: {
     height: 180,
     borderRadius: radius.photo,
@@ -144,7 +163,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     borderStyle: 'dashed',
   },
-  photoText: { fontFamily: fonts.bold, color: colors.blue, fontSize: 16 },
+  photoText: { fontFamily: fonts.bold, color: colors.blue, fontSize: 18, marginTop: 6 },
   badge: {
     position: 'absolute',
     right: 10,

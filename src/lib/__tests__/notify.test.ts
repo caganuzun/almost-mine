@@ -88,7 +88,7 @@ describe('plannedShiftWrap', () => {
   it('fires around the usual end with what that shift will add', () => {
     const wrap = plannedShiftWrap(onShift({ shifts: [shift(0, 5), shift(0, 5)] }), T0);
     expect(wrap?.at).toBe(T0 + 5 * H);
-    expect(wrap?.body).toBe("+$20.00 is heading to your Shoes. Tap End shift when you're done.");
+    expect(wrap?.body).toBe("+$20.00 is heading to your Shoes. Tap Stop when you're done.");
   });
   it('stays quiet without history or once that time has passed', () => {
     expect(plannedShiftWrap(onShift(), T0)).toBeNull();

@@ -1,16 +1,18 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Drawing } from '../components/Drawing';
 import { Sheet } from '../components/Sheet';
 import { ShiftLengthFields } from '../components/ShiftLengthFields';
-import { Field, Segmented, ui } from '../components/ui';
-import { formatMoney, parseDollars, wantsPerHourCents } from '../lib/money';
+import { Field, ui } from '../components/ui';
+import { allocate, formatMoney, parseDollars, wantsPerHourCents } from '../lib/money';
 import { parseShiftLength, splitMinutes } from '../lib/shiftLength';
 import { DEFAULT_SHIFT_MINUTES, QUICK_SHIFT_HOURS } from '../lib/startShift';
 import { useAppStore } from '../store/AppStore';
+import { colors, fonts } from '../theme';
 
-/** Before the timer runs: confirm today's pay and how long the shift is, so it can stop by itself. */
+/** Before the timer runs: tap how long the shift is, so it can stop by itself. Pay is one tap away. */
 export default function StartShift() {
   const { state, dispatch } = useAppStore();
   const { settings } = state;
@@ -18,19 +20,25 @@ export default function StartShift() {
   const first = splitMinutes(settings.shiftMinutes ?? DEFAULT_SHIFT_MINUTES);
   const [hours, setHours] = useState(first.hours);
   const [mins, setMins] = useState(first.mins);
+  const [custom, setCustom] = useState(first.mins !== '0' || !QUICK_SHIFT_HOURS.includes(Number(first.hours)));
+  const [editPay, setEditPay] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (state.activeShift) {
     return (
-      <Sheet title="Your shift is already running" submitTitle="OK" onSubmit={() => router.back()}>
-        <Text style={ui.label}>Tap End shift on the home screen when you are done.</Text>
+      <Sheet title="You are already working" symbol="work" submitTitle="OK" onSubmit={() => router.back()}>
+        <Text style={ui.label}>Tap Stop on the home screen when you are done.</Text>
       </Sheet>
     );
   }
 
   const hourlyCents = parseDollars(rate);
-  const quick = mins.trim() === '' || mins.trim() === '0' ? Number(hours) : NaN;
-  const toWants = hourlyCents ? formatMoney(Math.floor(wantsPerHourCents({ hourlyCents, sharePct: settings.sharePct }))) : null;
+  const length = parseShiftLength(hours, mins);
+  const toList =
+    hourlyCents && 'minutes' in length
+      ? Math.floor((wantsPerHourCents({ hourlyCents, sharePct: settings.sharePct }) * length.minutes) / 60)
+      : null;
+  const next = allocate(state.poolCents, state.items).find((i) => i.pct < 100);
 
   function start() {
     if (!hourlyCents) return setError('Add your hourly pay, like 18.50.');
@@ -41,34 +49,92 @@ export default function StartShift() {
   }
 
   return (
-    <Sheet title="Starting your shift" submitTitle="Start shift" onSubmit={start} error={error}>
-      <Field
-        label="Hourly pay today ($)"
-        keyboardType="decimal-pad"
-        value={rate}
-        onChangeText={(v) => {
-          setRate(v);
-          setError(null);
-        }}
-        selectTextOnFocus
-      />
-      {toWants ? <Text style={[ui.label, { marginTop: -4 }]}>{`${toWants} of every hour goes to your list.`}</Text> : null}
-
-      <Text style={[ui.label, { marginTop: 10, fontSize: 15 }]}>How long is today&apos;s shift?</Text>
-      <Segmented
-        options={QUICK_SHIFT_HOURS}
-        value={quick}
-        onChange={(h) => {
-          setHours(String(h));
-          setMins('0');
-          setError(null);
-        }}
-        format={(h) => `${h}h`}
-      />
-      <View style={{ marginTop: 4 }}>
-        <ShiftLengthFields hours={hours} mins={mins} setHours={setHours} setMins={setMins} />
+    <Sheet title="How long today?" symbol="work" submitTitle="Start" onSubmit={start} error={error}>
+      <View style={styles.grid}>
+        {QUICK_SHIFT_HOURS.map((h) => {
+          const on = !custom && Number(hours) === h;
+          return (
+            <Pressable
+              key={h}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${h} hours`}
+              onPress={() => {
+                setHours(String(h));
+                setMins('0');
+                setCustom(false);
+                setError(null);
+              }}
+              style={[styles.cell, on && styles.on]}
+            >
+              <Text style={styles.num}>{h}</Text>
+              <Text style={styles.unit}>hours</Text>
+            </Pressable>
+          );
+        })}
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ selected: custom }}
+          accessibilityLabel="Another length"
+          onPress={() => setCustom(true)}
+          style={[styles.cell, custom && styles.on]}
+        >
+          <Text style={styles.num}>…</Text>
+          <Text style={styles.unit}>other</Text>
+        </Pressable>
       </View>
-      <Text style={[ui.label, { fontSize: 14 }]}>The timer stops by itself when it is up. You can end it sooner any time.</Text>
+      {custom ? <ShiftLengthFields hours={hours} mins={mins} setHours={setHours} setMins={setMins} /> : null}
+
+      {toList !== null ? (
+        <View style={styles.result} accessible>
+          <Drawing name="save" size={52} />
+          <Text style={styles.resultText} numberOfLines={2}>
+            +{formatMoney(toList, { whole: true })} for {next?.name ?? 'your list'}
+          </Text>
+        </View>
+      ) : null}
+
+      {editPay ? (
+        <Field
+          label="One hour of work today ($)"
+          keyboardType="decimal-pad"
+          value={rate}
+          onChangeText={(v) => {
+            setRate(v);
+            setError(null);
+          }}
+          selectTextOnFocus
+          autoFocus
+        />
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel="Change my pay" onPress={() => setEditPay(true)} style={styles.pay}>
+          <Text style={styles.payText}>
+            {formatMoney(settings.hourlyCents, { whole: true })} an hour · <Text style={{ color: colors.blue, fontFamily: fonts.bold }}>Change</Text>
+          </Text>
+        </Pressable>
+      )}
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  cell: {
+    flexBasis: '30%',
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 92,
+    borderRadius: 26,
+    backgroundColor: colors.card,
+    borderWidth: 3,
+    borderColor: 'transparent',
+  },
+  on: { borderColor: colors.blue, backgroundColor: colors.mint },
+  num: { fontFamily: fonts.extrabold, fontSize: 36, lineHeight: 42, letterSpacing: -1, color: colors.ink },
+  unit: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub },
+  result: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 6 },
+  resultText: { flexShrink: 1, fontFamily: fonts.extrabold, fontSize: 24, letterSpacing: -0.6, color: colors.ink },
+  pay: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  payText: { fontFamily: fonts.medium, fontSize: 17, color: colors.sub },
+});
