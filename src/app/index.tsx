@@ -251,7 +251,7 @@ const useStyles = themed((colors) => StyleSheet.create({
   workText: { fontFamily: fonts.display, fontSize: 21, lineHeight: 26, color: colors.onBlue },
   live: { marginLeft: 'auto', alignItems: 'flex-end' },
   liveText: { fontFamily: fonts.display, fontSize: 23, lineHeight: 27, color: colors.blue, fontVariant: ['tabular-nums'] },
-  clock: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub, fontVariant: ['tabular-nums'] },
+  clock: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] },
   pair: { flexDirection: 'row', gap: 12 },
   picture: {
     flex: 1,

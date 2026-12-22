@@ -74,7 +74,7 @@ export default function StartShift() {
               style={[styles.cell, on && styles.on]}
             >
               <Text style={styles.num}>{h}</Text>
-              <Text style={styles.unit}>hours</Text>
+              <Text style={[styles.unit, on && styles.unitOn]}>hours</Text>
             </Pressable>
           );
         })}
@@ -86,7 +86,7 @@ export default function StartShift() {
           style={[styles.cell, custom && styles.on]}
         >
           <Text style={styles.num}>…</Text>
-          <Text style={styles.unit}>other</Text>
+          <Text style={[styles.unit, custom && styles.unitOn]}>other</Text>
         </Pressable>
       </View>
       {custom ? <ShiftLengthFields hours={hours} mins={mins} setHours={setHours} setMins={setMins} /> : null}
@@ -139,6 +139,7 @@ const useStyles = themed((colors) => StyleSheet.create({
   on: { borderColor: colors.blue, backgroundColor: colors.mint },
   num: { fontFamily: fonts.display, fontSize: 27, lineHeight: 32, color: colors.ink },
   unit: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub },
+  unitOn: { color: colors.ink },
   result: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 6 },
   resultText: { flexShrink: 1, fontFamily: fonts.display, fontSize: 18, color: colors.ink },
   pay: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },

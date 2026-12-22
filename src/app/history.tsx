@@ -165,11 +165,11 @@ function Row({ entry: e, now, first, open, onPress, onDelete }: RowProps) {
             const r = e.removal;
             if (r?.type === 'removeShift') router.push({ pathname: '/add-tips', params: { index: r.index, at: r.startedAt } });
           }}
-          style={{ marginBottom: 8 }}
+          style={styles.rowButton}
         />
       ) : null}
       {open ? (
-        <Button title="Delete" accessibilityLabel={`Delete ${title}`} kind="secondary" onPress={onDelete} style={{ marginBottom: 12 }} />
+        <Button title="Delete" accessibilityLabel={`Delete ${title}`} kind="secondary" onPress={onDelete} style={styles.rowButton} />
       ) : null}
     </View>
   );
@@ -227,6 +227,8 @@ const useStyles = themed((colors) => StyleSheet.create({
     paddingVertical: 12,
     minHeight: 68,
   },
+  /** Rows sit on a card, so their buttons need a shade of their own in both themes. */
+  rowButton: { backgroundColor: colors.soft, marginBottom: 10 },
   rowLine: { borderTopWidth: 1, borderTopColor: colors.line },
   title: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
   hint: { fontFamily: fonts.medium, fontSize: 14, color: colors.sub, textAlign: 'center' },
