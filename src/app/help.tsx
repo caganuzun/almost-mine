@@ -9,13 +9,9 @@ export default function Help() {
   return (
     <Page title="Help">
       <Sections sections={FAQ} />
-      {SUPPORT_EMAIL ? (
-        <Button
-          title="Still stuck? Write to us"
-          kind="secondary"
-          onPress={openFeedback}
-        />
-      ) : null}
+      <Button title="Still stuck? Write to us" kind="secondary" onPress={openFeedback} />
+      {/* Shown as text too: on a device with no mail app the button does nothing. */}
+      <Text selectable style={pageStyles.note}>{SUPPORT_EMAIL}</Text>
       <Text style={pageStyles.note}>Almost Mine {appVersion()}</Text>
     </Page>
   );

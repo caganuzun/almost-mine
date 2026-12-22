@@ -105,12 +105,7 @@ export default function Settings() {
 
       <Group title="Help">
         <Row first label="Questions and answers" onPress={() => router.push('/help')} />
-        {SUPPORT_EMAIL ? (
-          <Row
-            label="Send feedback"
-            onPress={openFeedback}
-          />
-        ) : null}
+        <Row label="Send feedback" onPress={openFeedback} hint={SUPPORT_EMAIL} />
       </Group>
 
       <Group title="Privacy">
