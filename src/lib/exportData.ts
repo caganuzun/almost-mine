@@ -23,7 +23,7 @@ export function buildExport(state: AppState, now: number): ExportFile {
     app: 'Almost Mine',
     exportedAt: iso(now),
     settings: { hourlyPay: dollars(state.settings.hourlyCents), sharePercent: state.settings.sharePct },
-    setAsideForWants: dollars(state.poolCents),
+    setAsideForWants: dollars(Math.max(0, state.poolCents)),
     list: state.items.map(plainItem),
     shiftRunning: state.activeShift ? { startedAt: iso(state.activeShift.startedAt) } : null,
     shifts: state.shifts.map((s) => ({

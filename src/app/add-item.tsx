@@ -19,7 +19,7 @@ export default function AddItem() {
   }
 
   return (
-    <Sheet title="Add something you want" submitTitle="Add to list" onSubmit={save} error={error}>
+    <Sheet title="What do you want?" symbol="gift" submitTitle="I want this" onSubmit={save} error={error}>
       <ItemForm draft={draft} onChange={setDraft} />
     </Sheet>
   );

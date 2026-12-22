@@ -4,7 +4,10 @@ import type { ActiveShift, AppState } from './types';
 // History of shifts, spends and things bought. Pure functions so the screen stays thin
 // and a monthly summary can be built on the same data later.
 
-export type HistoryEntry =
+/** What to dispatch to delete an entry. Purchases and the running shift have none. */
+export type Removal = { type: 'removeSpend' | 'removeSkip'; id: string } | { type: 'removeShift'; index: number; startedAt: number };
+
+export type HistoryEntry = { removal?: Removal } & (
   | {
       kind: 'shift';
       key: string;
@@ -35,7 +38,8 @@ export type HistoryEntry =
       at: number;
       name: string;
       priceCents: number;
-    };
+    }
+);
 
 export type HistoryDay = { dayStart: number; entries: HistoryEntry[] };
 
@@ -62,6 +66,7 @@ export function historyEntries(state: Source, live?: { now: number; earnedCents:
     out.push({
       kind: 'shift',
       key: `shift-${s.startedAt}-${i}`,
+      removal: { type: 'removeShift', index: i, startedAt: s.startedAt },
       at: s.endedAt,
       startedAt: s.startedAt,
       endedAt: s.endedAt,
@@ -87,12 +92,13 @@ export function historyEntries(state: Source, live?: { now: number; earnedCents:
     out.push({
       kind: 'spend',
       key: `spend-${s.id}`,
+      removal: { type: 'removeSpend', id: s.id },
       at: s.at,
       label: s.label,
       amountCents: s.amountCents,
     });
   for (const s of state.skips ?? [])
-    out.push({ kind: 'skip', key: `skip-${s.id}`, at: s.at, label: s.label, amountCents: s.amountCents });
+    out.push({ kind: 'skip', key: `skip-${s.id}`, removal: { type: 'removeSkip', id: s.id }, at: s.at, label: s.label, amountCents: s.amountCents });
   state.purchases.forEach((p, i) =>
     out.push({
       kind: 'purchase',

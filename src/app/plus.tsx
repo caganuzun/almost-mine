@@ -29,20 +29,28 @@ export default function Plus() {
           <Text style={styles.small}>Cancel any time in your store settings. No hidden fees.</Text>
         </View>
 
+        {/* First thing under the price, so nobody has to scroll to get on with it. */}
+        {fromAdd && !PLUS_ON_SALE ? (
+          <Button title="Free for now. Add it" onPress={() => router.replace('/add-item')} style={{ minHeight: 66 }} />
+        ) : null}
+
         <List title="With Plus" items={PLUS_FEATURES} mark="✓" />
         <List title="Free forever" items={FREE_FEATURES} mark="·" quiet />
 
-        {PLUS_ON_SALE ? null : (
+        {PLUS_ON_SALE || fromAdd ? null : (
           <Text style={[pageStyles.note, { fontSize: 15 }]}>Plus is coming soon. Everything is free while we get it ready.</Text>
         )}
-        <Button title={PLUS_ON_SALE ? `Get Plus for ${PLUS_PRICE}/${PLUS_PERIOD}` : 'Coming soon'} disabled={!PLUS_ON_SALE} onPress={() => {}} />
-        {fromAdd && !PLUS_ON_SALE ? (
-          <Button title="Add it anyway, free for now" kind="secondary" onPress={() => router.replace('/add-item')} />
-        ) : null}
+        {fromAdd && !PLUS_ON_SALE ? null : (
+          <Button
+            title={PLUS_ON_SALE ? `Get Plus for ${PLUS_PRICE}/${PLUS_PERIOD}` : 'Coming soon'}
+            disabled={!PLUS_ON_SALE}
+            onPress={() => {}}
+          />
+        )}
         <Button title="Not now" kind="secondary" onPress={() => router.back()} />
         <Text style={pageStyles.note}>
-          Payment goes through the App Store or Google Play. It renews monthly until you cancel at least 24 hours
-          before the end of the period.
+          Payment goes through the App Store or Google Play. It renews monthly until you cancel at least 24 hours before the end of the
+          period.
         </Text>
       </ScrollView>
     </View>

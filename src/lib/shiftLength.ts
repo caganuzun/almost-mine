@@ -18,3 +18,12 @@ export function splitMinutes(total: number): { hours: string; mins: string } {
   const t = Math.max(1, Math.round(total));
   return { hours: String(Math.floor(t / 60)), mins: String(t % 60) };
 }
+
+/** Running clock: "0:07", "12:30", "1:02:05". */
+export function formatTimer(ms: number): string {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const two = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(t / 3600);
+  const m = Math.floor(t / 60) % 60;
+  return h > 0 ? `${h}:${two(m)}:${two(t % 60)}` : `${m}:${two(t % 60)}`;
+}

@@ -69,7 +69,7 @@ export function usualShiftMs(shifts: Shift[]): number | null {
 
 /**
  * A short, upbeat note around when this shift usually ends. It also helps people
- * who forget to tap "End shift". No day counts, no guilt.
+ * who forget to tap "Stop". No day counts, no guilt.
  */
 export function plannedShiftWrap(state: AppState, now: number): PlannedNotification | null {
   const shift = state.activeShift;
@@ -99,8 +99,8 @@ export function plannedShiftWrap(state: AppState, now: number): PlannedNotificat
 
 export function shiftWrapLine(earned: string, nextName: string | undefined): string {
   return nextName
-    ? `+${earned} is heading to your ${nextName}. Tap End shift when you're done.`
-    : `+${earned} is heading to your wants. Tap End shift when you're done.`;
+    ? `+${earned} is heading to your ${nextName}. Tap Stop when you're done.`
+    : `+${earned} is heading to your wants. Tap Stop when you're done.`;
 }
 
 export function shiftDoneLine(earned: string, nextName: string | undefined): string {

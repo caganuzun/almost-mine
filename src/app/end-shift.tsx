@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Drawing } from '../components/Drawing';
 import { Sheet } from '../components/Sheet';
 import { ShiftLengthFields } from '../components/ShiftLengthFields';
 import { ui } from '../components/ui';
 import { longShiftNote, shiftEndToast } from '../lib/copy';
+import { formatDuration } from '../lib/history';
 import { formatMoney, shiftEarnedCents } from '../lib/money';
 import { parseShiftLength, splitMinutes } from '../lib/shiftLength';
 import { useAppStore } from '../store/AppStore';
@@ -22,12 +24,13 @@ export default function EndShift() {
   const start = splitMinutes(timed);
   const [hours, setHours] = useState(start.hours);
   const [mins, setMins] = useState(start.mins);
+  const [fixing, setFixing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!shift) {
     return (
-      <Sheet title="No shift running" submitTitle="OK" onSubmit={() => router.back()}>
-        <Text style={ui.label}>Start a shift from the home screen.</Text>
+      <Sheet title="You are not working now" symbol="work" submitTitle="OK" onSubmit={() => router.back()}>
+        <Text style={ui.label}>Tap Start work on the home screen.</Text>
       </Sheet>
     );
   }
@@ -49,21 +52,46 @@ export default function EndShift() {
     router.back();
   }
 
-  const note = longShiftNote(timed) ?? 'You can fix the time if it is off.';
+  const note = longShiftNote(timed);
+  const typed = parseShiftLength(hours, mins);
+  const earned =
+    'minutes' in typed && typed.minutes !== timed
+      ? shiftEarnedCents({ ...shift, startedAt: 0, endsAt: undefined }, typed.minutes * 60_000)
+      : shiftEarnedCents(shift, now);
   return (
     <Sheet
-      title="Nice work. Save this shift?"
-      submitTitle="Save shift"
+      title="All done?"
+      symbol="work"
+      submitTitle="Yes, done"
       onSubmit={save}
       error={error}
       footer={
-        <Pressable accessibilityRole="button" onPress={discard} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.sub }}>Didn&apos;t really work? Delete this timer</Text>
+        <Pressable accessibilityRole="button" onPress={discard} style={styles.link}>
+          <Text style={[styles.linkText, { color: colors.sub }]}>I didn&apos;t work. Delete it</Text>
         </Pressable>
       }
     >
-      <Text style={[ui.label, { fontSize: 15 }]}>{note}</Text>
-      <ShiftLengthFields hours={hours} mins={mins} setHours={setHours} setMins={setMins} />
+      <View style={styles.earned} accessible>
+        <Drawing name="coin" size={64} />
+        <Text style={styles.big}>+{formatMoney(earned)}</Text>
+      </View>
+      {note ? <Text style={[ui.label, { fontSize: 16, textAlign: 'center' }]}>{note}</Text> : null}
+      {fixing || note ? (
+        <ShiftLengthFields hours={hours} mins={mins} setHours={setHours} setMins={setMins} />
+      ) : (
+        <Pressable accessibilityRole="button" onPress={() => setFixing(true)} style={styles.link}>
+          <Text style={styles.linkText}>
+            {formatDuration(timed * 60_000)} · <Text style={{ color: colors.blue }}>Fix the time</Text>
+          </Text>
+        </Pressable>
+      )}
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  earned: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 24 },
+  big: { fontFamily: fonts.extrabold, fontSize: 52, letterSpacing: -2, color: colors.ink },
+  link: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
+  linkText: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
+});
