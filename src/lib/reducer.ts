@@ -1,3 +1,4 @@
+import { fillPhotos } from './cloudPhotos';
 import { shiftEarnedCents } from './money';
 import type { AppState, Item, Settings } from './types';
 
@@ -36,6 +37,8 @@ export type Action =
   | { type: 'markBought'; id: string; now: number }
   | { type: 'updateSettings'; settings: Partial<Settings>; now: number }
   | { type: 'completeOnboarding'; settings: Settings; item: Item | null; now: number }
+  /** Backed-up photos that just arrived on this device: id to uri. */
+  | { type: 'photosReady'; photos: ReadonlyMap<string, string> }
   | { type: 'hydrate'; state: AppState };
 
 /**
@@ -76,6 +79,9 @@ export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'hydrate':
       return action.state;
+
+    case 'photosReady':
+      return fillPhotos(state, action.photos);
 
     case 'startShift': {
       if (state.activeShift) return state;
@@ -158,6 +164,7 @@ export function reducer(state: AppState, action: Action): AppState {
       if (!next.name || !(next.priceCents > 0)) return state;
       if (!next.link) delete next.link;
       if (!next.imageUri) delete next.imageUri;
+      else delete next.cloudPhoto;
       if (!next.details) delete next.details;
       const items = [...state.items];
       items[idx] = next;

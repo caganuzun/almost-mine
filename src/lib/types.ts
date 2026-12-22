@@ -16,6 +16,8 @@ export type Item = {
   name: string;
   priceCents: number;
   imageUri?: string;
+  /** Id of a backed-up photo that is not on this device (yet). Unused while `imageUri` is set. */
+  cloudPhoto?: string;
   link?: string;
   details?: ItemDetails;
   createdAt: number;

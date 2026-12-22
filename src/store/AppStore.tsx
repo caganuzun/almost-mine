@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 
+import { dropDeadPhotos, dropInlinePhotos } from '../lib/cloudPhotos';
 import { deletePhotos, photoDirUri, sweepUnusedPhotos } from '../lib/photoStore';
 import { droppedPhotos, rebaseState } from '../lib/photos';
 import { initialState, migrate, reducer, type Action } from '../lib/reducer';
@@ -15,7 +16,7 @@ type Store = { state: AppState; dispatch: (a: Action) => void; ready: boolean };
 
 const Ctx = createContext<Store | null>(null);
 
-/** Everything lives on the device for now. No server, no account. */
+/** Everything lives on the device first. The optional account backup is in Account.tsx. */
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [ready, setReady] = useState(false);
@@ -30,7 +31,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         if (parsed?.version !== 1) return;
         const dir = photoDirUri();
         const loaded = migrate(parsed);
-        const next = dir ? rebaseState(loaded, dir) : loaded;
+        const next = dir ? rebaseState(loaded, dir) : dropDeadPhotos(loaded);
         saved.current = next;
         sweepUnusedPhotos(next);
         dispatch({ type: 'hydrate', state: next });
@@ -48,6 +49,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const dropped = droppedPhotos(saved.current, state);
     saved.current = state;
     AsyncStorage.setItem(KEY, JSON.stringify(state))
+      // Browser storage is small. If the pictures don't fit, still save everything else.
+      .catch(() => AsyncStorage.setItem(KEY, JSON.stringify(dropInlinePhotos(state))))
       .then(() => deletePhotos(dropped))
       .catch(() => {});
   }, [state]);
