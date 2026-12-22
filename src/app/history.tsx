@@ -153,6 +153,17 @@ function Row({ entry: e, now, first, open, onPress, onDelete }: RowProps) {
         </View>
         {positive ? <PlusPill>{amount}</PlusPill> : <Text style={styles.amount}>{amount}</Text>}
       </Pressable>
+      {open && e.removal?.type === 'removeShift' ? (
+        <Button
+          title={e.kind === 'shift' && e.tipsCents ? `Tips: ${formatMoney(e.tipsCents)}` : 'Add tips'}
+          kind="secondary"
+          onPress={() => {
+            const r = e.removal;
+            if (r?.type === 'removeShift') router.push({ pathname: '/add-tips', params: { index: r.index, at: r.startedAt } });
+          }}
+          style={{ marginBottom: 8 }}
+        />
+      ) : null}
       {open ? (
         <Button title="Delete" accessibilityLabel={`Delete ${title}`} kind="secondary" onPress={onDelete} style={{ marginBottom: 12 }} />
       ) : null}

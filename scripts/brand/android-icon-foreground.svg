@@ -1,5 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000"><g transform="translate(200 200) scale(0.6)">
     <defs><clipPath id="tagClip"><path d="M390 130H610L790 310V840Q790 870 760 870H240Q210 870 210 840V310ZM500 225a62 62 0 1 0 0.1 0Z" clip-rule="evenodd"/></clipPath></defs>
-    <g clip-path="url(#tagClip)"><rect width="1000" height="1000" fill="#fff"/><rect y="455" width="1000" height="545" fill="#FFC52E"/><rect y="430" width="1000" height="42" fill="#003B37"/></g>
-    <circle cx="500" cy="287" r="68" fill="none" stroke="#003B37" stroke-width="36"/>
+    <g clip-path="url(#tagClip)"><rect width="1000" height="1000" fill="#DCEBE2"/><rect y="455" width="1000" height="545" fill="#5BCB8B"/></g>
   </g></svg>

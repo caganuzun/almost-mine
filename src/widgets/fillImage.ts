@@ -58,7 +58,7 @@ export async function renderFillImage(photoUri: string, itemId: string, pct: num
     }
     if (cut > 0 && cut < SIZE) {
       const edge = Skia.Paint();
-      edge.setColor(Skia.Color('#003B37'));
+      edge.setColor(Skia.Color('#FFFFFF'));
       canvas.drawRect(Skia.XYWHRect(0, cut - EDGE / 2, SIZE, EDGE), edge);
     }
 

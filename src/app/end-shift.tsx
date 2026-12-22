@@ -5,10 +5,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Drawing } from '../components/Drawing';
 import { Sheet } from '../components/Sheet';
 import { ShiftLengthFields } from '../components/ShiftLengthFields';
+import { readTips, TipsField } from '../components/TipsField';
 import { ui } from '../components/ui';
 import { longShiftNote, shiftEndToast } from '../lib/copy';
 import { formatDuration } from '../lib/history';
-import { formatMoney, shiftEarnedCents } from '../lib/money';
+import { formatMoney, shiftEarnedCents, tipsToWants } from '../lib/money';
 import { parseShiftLength, splitMinutes } from '../lib/shiftLength';
 import { useAppStore } from '../store/AppStore';
 import { showToast } from '../store/toast';
@@ -24,6 +25,7 @@ export default function EndShift() {
   const start = splitMinutes(timed);
   const [hours, setHours] = useState(start.hours);
   const [mins, setMins] = useState(start.mins);
+  const [tips, setTips] = useState('');
   const [fixing, setFixing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,11 +40,14 @@ export default function EndShift() {
   function save() {
     const r = parseShiftLength(hours, mins);
     if ('error' in r) return setError(r.error);
+    const tipsCents = readTips(tips);
+    if (tipsCents === null) return setError('Type your tips like 40 or 12.50.');
     const at = Date.now();
     // Keep the timer's exact seconds unless the user changed the numbers.
     const changed = r.minutes !== timed;
-    const earned = shiftEarnedCents(changed ? { ...shift!, startedAt: at - r.minutes * 60_000, endsAt: undefined } : shift!, at);
-    dispatch({ type: 'endShift', now: at, minutes: changed ? r.minutes : undefined });
+    const fromPay = shiftEarnedCents(changed ? { ...shift!, startedAt: at - r.minutes * 60_000, endsAt: undefined } : shift!, at);
+    const earned = fromPay + tipsToWants(tipsCents, shift!.sharePct);
+    dispatch({ type: 'endShift', now: at, minutes: changed ? r.minutes : undefined, tipsCents });
     showToast(shiftEndToast(formatMoney(earned)));
     router.back();
   }
@@ -54,10 +59,11 @@ export default function EndShift() {
 
   const note = longShiftNote(timed);
   const typed = parseShiftLength(hours, mins);
-  const earned =
+  const fromPay =
     'minutes' in typed && typed.minutes !== timed
       ? shiftEarnedCents({ ...shift, startedAt: 0, endsAt: undefined }, typed.minutes * 60_000)
       : shiftEarnedCents(shift, now);
+  const earned = fromPay + tipsToWants(readTips(tips) ?? 0, shift.sharePct);
   return (
     <Sheet
       title="All done?"
@@ -75,6 +81,7 @@ export default function EndShift() {
         <Drawing name="coin" size={64} />
         <Text style={styles.big}>+{formatMoney(earned)}</Text>
       </View>
+      <TipsField value={tips} onChange={(v) => { setTips(v); setError(null); }} startOpen={!!state.shifts.at(-1)?.tipsCents} />
       {note ? <Text style={[ui.label, { fontSize: 16, textAlign: 'center' }]}>{note}</Text> : null}
       {fixing || note ? (
         <ShiftLengthFields hours={hours} mins={mins} setHours={setHours} setMins={setMins} />

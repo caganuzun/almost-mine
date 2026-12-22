@@ -5,12 +5,12 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const PAGE = '#3DD68C'; // page green from the theme
-const INK = '#003B37';
-const GOLD = '#FFC52E';
+const PAGE = '#14452F'; // deep green from the theme
+const PALE = '#DCEBE2'; // still to pay
+const FILL = '#5BCB8B'; // already paid
 const OUT = path.join(process.cwd(), 'assets');
 
-// A price tag in a 1000x1000 box, filled with gold almost to the top. The hole shows what is behind it.
+// A price tag in a 1000x1000 box, filled with fresh green almost to the top. The hole shows what is behind it.
 function tag({ scale = 1, mono = false }) {
   const shape = 'M390 130H610L790 310V840Q790 870 760 870H240Q210 870 210 840V310Z';
   const hole = 'M500 225a62 62 0 1 0 0.1 0Z';
@@ -18,8 +18,7 @@ function tag({ scale = 1, mono = false }) {
   if (mono) return `<g transform="${t}"><path d="${shape}${hole}" fill="#fff" fill-rule="evenodd"/></g>`;
   return `<g transform="${t}">
     <defs><clipPath id="tagClip"><path d="${shape}${hole}" clip-rule="evenodd"/></clipPath></defs>
-    <g clip-path="url(#tagClip)"><rect width="1000" height="1000" fill="#fff"/><rect y="455" width="1000" height="545" fill="${GOLD}"/><rect y="430" width="1000" height="42" fill="${INK}"/></g>
-    <circle cx="500" cy="287" r="68" fill="none" stroke="${INK}" stroke-width="36"/>
+    <g clip-path="url(#tagClip)"><rect width="1000" height="1000" fill="${PALE}"/><rect y="455" width="1000" height="545" fill="${FILL}"/></g>
   </g>`;
 }
 

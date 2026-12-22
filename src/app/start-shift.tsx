@@ -7,6 +7,7 @@ import { Sheet } from '../components/Sheet';
 import { ShiftLengthFields } from '../components/ShiftLengthFields';
 import { Field, ui } from '../components/ui';
 import { allocate, formatMoney, parseDollars, wantsPerHourCents } from '../lib/money';
+import { checkPay } from '../lib/onboarding';
 import { parseShiftLength, splitMinutes } from '../lib/shiftLength';
 import { DEFAULT_SHIFT_MINUTES, QUICK_SHIFT_HOURS } from '../lib/startShift';
 import { useAppStore } from '../store/AppStore';
@@ -41,10 +42,11 @@ export default function StartShift() {
   const next = allocate(state.poolCents, state.items).find((i) => i.pct < 100);
 
   function start() {
-    if (!hourlyCents) return setError('Add your hourly pay, like 18.50.');
+    const pay = checkPay(rate);
+    if (!pay.ok) return setError(pay.error);
     const r = parseShiftLength(hours, mins);
     if ('error' in r) return setError(r.error);
-    dispatch({ type: 'startShift', now: Date.now(), hourlyCents, minutes: r.minutes });
+    dispatch({ type: 'startShift', now: Date.now(), hourlyCents: pay.value, minutes: r.minutes });
     router.back();
   }
 

@@ -19,10 +19,10 @@ import { WIDGET_NAME, initialWidgetProps } from './config';
 
 const FillWidget = (props: WidgetProps) => {
   'widget';
-  const BLUE = '#003B37';
-  const NAVY = '#10231F';
-  const SUB = '#34453E';
-  const PHOTO_BG = '#E4E7E0';
+  const BLUE = '#14452F';
+  const NAVY = '#14211B';
+  const SUB = '#59665F';
+  const PHOTO_BG = '#E9ECE9';
 
   if (props.empty) {
     return (
