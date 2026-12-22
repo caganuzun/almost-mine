@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import { NotifySettingsRow, useNotifyStatus } from '../components/Notifications';
 import { Group, Page, pageStyles, Row } from '../components/Page';
 import { Button, ui } from '../components/ui';
-import { appVersion, openFeedback } from '../lib/appInfo';
+import { appVersion, openFeedback, SUPPORT_EMAIL } from '../lib/appInfo';
 import { buildExport } from '../lib/exportData';
 import { formatMoney } from '../lib/money';
 import { PLUS_PERIOD, PLUS_PRICE } from '../lib/plus';
@@ -105,7 +105,7 @@ export default function Settings() {
 
       <Group title="Help">
         <Row first label="Questions and answers" onPress={() => router.push('/help')} />
-        <Row label="Send feedback" onPress={openFeedback} />
+        <Row label="Send feedback" onPress={openFeedback} hint={SUPPORT_EMAIL} />
       </Group>
 
       <Group title="Privacy">
