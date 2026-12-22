@@ -1,6 +1,7 @@
 import { feedbackMailto, SUPPORT_EMAIL } from '../appInfo';
 import { buildExport } from '../exportData';
 import { FAQ, PRIVACY, TERMS } from '../legal';
+import { spareCents } from '../money';
 import { FREE_FEATURES, PLUS_FEATURES, PLUS_ON_SALE, PLUS_PRICE } from '../plus';
 import { initialState } from '../reducer';
 import type { AppState } from '../types';
@@ -77,7 +78,15 @@ describe('plus', () => {
     expect(PLUS_PRICE).toBe('$4.99');
     expect(PLUS_ON_SALE).toBe(false);
     expect(FREE_FEATURES.length).toBeGreaterThan(0);
-    expect(PLUS_FEATURES).toContain('Unlimited things on your list');
+    expect(PLUS_FEATURES).toContain('As many things as you want');
+  });
+});
+
+describe('spare money', () => {
+  it('is what is left after the whole list is paid for', () => {
+    expect(spareCents(13200, [{ priceCents: 12000 }])).toBe(1200);
+    expect(spareCents(13200, [{ priceCents: 12000 }, { priceCents: 5000 }])).toBe(0);
+    expect(spareCents(-500, [])).toBe(0);
   });
 });
 
