@@ -79,6 +79,11 @@ export function allocate(poolCents: number, items: Item[]): Allocation[] {
   });
 }
 
+/** Money left over once everything on the list is paid for. It waits for the next thing. */
+export function spareCents(poolCents: number, items: Pick<Item, 'priceCents'>[]): number {
+  return Math.max(0, poolCents - items.reduce((sum, it) => sum + it.priceCents, 0));
+}
+
 /** Work hours still needed for the remaining amount, rounded up. Null if pay is not set. */
 export function hoursLeft(remainingCents: number, s: Pick<Settings, 'hourlyCents' | 'sharePct'>): number | null {
   const perHour = wantsPerHourCents(s);
