@@ -5,6 +5,7 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import { requireOptionalNativeModule } from 'expo';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -16,7 +17,11 @@ import { NotificationSync } from '../components/Notifications';
 import { AccountProvider } from '../store/Account';
 import { AppStoreProvider } from '../store/AppStore';
 import { colors, fonts } from '../theme';
-import { WidgetSync } from '../widgets/WidgetSync';
+
+// Expo Go has no widget module and expo-widgets throws on import there, so load it only when present.
+const WidgetSync: React.ComponentType | null = requireOptionalNativeModule('ExpoWidgets')
+  ? (require('../widgets/WidgetSync') as typeof import('../widgets/WidgetSync')).WidgetSync
+  : null;
 
 // A crashed screen shows a friendly retry card instead of a blank page.
 export const ErrorBoundary = ErrorScreen;
@@ -41,7 +46,7 @@ export default function RootLayout() {
       <AppStoreProvider>
         <AccountProvider>
           <NotificationSync />
-          <WidgetSync />
+          {WidgetSync ? <WidgetSync /> : null}
           <StatusBar style="dark" />
           <Stack
             screenOptions={{
