@@ -41,7 +41,10 @@ export type ActiveShift = {
 
 export type Shift = ActiveShift & {
   endedAt: number;
+  /** Everything this shift sent to wants: the pay share plus the tips share. */
   earnedCents: number;
+  /** All tips from this shift, before the share. */
+  tipsCents?: number;
 };
 
 export type Spend = {

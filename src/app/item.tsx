@@ -9,7 +9,7 @@ import { FillPhoto } from '../components/FillPhoto';
 import { ShareCardButton } from '../components/ShareCard';
 import { BackButton } from '../components/Page';
 import { Button, CircleAction, Label, PillBar, PillIcon, Tile } from '../components/ui';
-import { allocate, formatMoney, hoursLeft, shiftEarnedCents, wholeDollars } from '../lib/money';
+import { allocate, formatMoney, hoursLeft, shiftEarnedCents, wholeDollars, withTips } from '../lib/money';
 import { shopLinks } from '../lib/productPage';
 import { useAppStore, useTicker } from '../store/AppStore';
 import { colors, fonts } from '../theme';
@@ -38,7 +38,7 @@ export default function ItemDetail() {
 
   const d = it.details ?? {};
   const about = [d.brand, d.kind, d.about].filter(Boolean).join(' · ');
-  const hrs = hoursLeft(it.priceCents - it.gotCents, state.settings);
+  const hrs = hoursLeft(it.priceCents - it.gotCents, withTips(state.settings, state.shifts));
   function open(url: string) {
     Linking.openURL(url).catch(() => setNote("Couldn't open that link."));
   }
