@@ -49,6 +49,12 @@ export default function Settings() {
     router.replace('/welcome');
   }
 
+  function sendFeedback() {
+    openFeedback();
+    // Without a mail app nothing opens, and browsers don't tell us. The address always helps.
+    setNote(`You can also write to ${SUPPORT_EMAIL}`);
+  }
+
   async function download() {
     setNote(null);
     try {
@@ -107,7 +113,7 @@ export default function Settings() {
 
       <Group title="Help">
         <Row first label="Questions and answers" onPress={() => router.push('/help')} />
-        <Row label="Send feedback" onPress={openFeedback} hint={SUPPORT_EMAIL} />
+        <Row label="Send feedback" onPress={sendFeedback} hint={SUPPORT_EMAIL} />
       </Group>
 
       <Group title="Privacy">
@@ -115,7 +121,7 @@ export default function Settings() {
         <Row label="Terms of use" onPress={() => router.push('/terms')} />
         <Row label="Download my data" onPress={download} hint="Saves a copy of everything as a file" />
       </Group>
-      {note ? <Text style={pageStyles.note}>{note}</Text> : null}
+      {note ? <Text selectable style={pageStyles.note}>{note}</Text> : null}
 
       {confirmErase ? (
         <View style={[ui.tile, { gap: 10 }]}>

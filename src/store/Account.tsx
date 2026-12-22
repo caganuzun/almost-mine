@@ -217,12 +217,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         queuePhotos(userId, true);
         throw e;
       }
-      await supabase.auth.signOut({ scope: 'local' });
-      await AsyncStorage.multiRemove([SKIPPED, LAST_USER]);
-      setSession(null);
-      setSkipped(false);
-      photosDone.current = '';
-      deleting.current = false;
+      // The account is gone. Whatever happens while tidying up here, the app must be usable again.
+      try {
+        await supabase.auth.signOut({ scope: 'local' });
+        await AsyncStorage.multiRemove([SKIPPED, LAST_USER]);
+      } finally {
+        setSession(null);
+        setSkipped(false);
+        photosDone.current = '';
+        deleting.current = false;
+      }
     },
   };
 
