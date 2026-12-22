@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { parseDollars } from '../lib/money';
-import { colors, fonts } from '../theme';
+import { themed } from '../store/Theme';
+import { fonts } from '../theme';
 import { Field } from './ui';
 
 /** Typed tips in cents. Empty means none; null means it is not an amount. */
@@ -12,6 +13,7 @@ export function readTips(text: string): number | null {
 
 /** One quiet line for people without tips; one amount box for people with them. */
 export function TipsField({ value, onChange, startOpen = false }: { value: string; onChange: (v: string) => void; startOpen?: boolean }) {
+  const styles = useStyles();
   const [open, setOpen] = useState(startOpen);
   if (!open) {
     return (
@@ -25,7 +27,7 @@ export function TipsField({ value, onChange, startOpen = false }: { value: strin
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   link: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
   linkText: { fontFamily: fonts.bold, fontSize: 17, color: colors.blue },
-});
+}));

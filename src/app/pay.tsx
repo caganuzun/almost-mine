@@ -4,11 +4,12 @@ import { Text } from 'react-native';
 
 import { ShareCoins } from '../components/ShareCoins';
 import { Sheet } from '../components/Sheet';
-import { Field, ui } from '../components/ui';
+import { Field, useUi } from '../components/ui';
 import { checkPay } from '../lib/onboarding';
 import { useAppStore } from '../store/AppStore';
 
 export default function Pay() {
+  const ui = useUi();
   const { state, dispatch } = useAppStore();
   const [rate, setRate] = useState((state.settings.hourlyCents / 100).toString());
   const [sharePct, setSharePct] = useState(state.settings.sharePct);

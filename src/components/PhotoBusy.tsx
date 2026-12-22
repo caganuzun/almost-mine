@@ -1,12 +1,13 @@
 import { ActivityIndicator, Modal, Platform, StyleSheet, View } from 'react-native';
 
-import { colors } from '../theme';
+import { useColors } from '../store/Theme';
 
 /**
  * Covers the screen while a picked photo is made smaller, so the form can't be saved without it.
  * Browser only: on phones the photo is just copied, which is done before anyone can tap.
  */
 export function PhotoBusy({ visible }: { visible: boolean }) {
+  const colors = useColors();
   if (Platform.OS !== 'web') return null;
   return (
     <Modal visible={visible} transparent>

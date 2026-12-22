@@ -7,8 +7,11 @@ import { formatMoney } from '../lib/money';
 import { CARD_H, CARD_W, SHARE_BRAND, SHARE_TAGLINE, shareHeadline, workHoursFor } from '../lib/shareCard';
 import { canShareCard, shareCardImage, type CardNode } from '../lib/shareImage';
 import type { Item, Settings } from '../lib/types';
-import { colors, fonts } from '../theme';
+import { fonts, themes } from '../theme';
 import { Button } from './ui';
+
+// The shared picture looks the same in both themes.
+const c = themes.light;
 
 type CardProps = { item: Item; hours: number | null; width: number; ref?: Ref<CardNode> };
 
@@ -102,17 +105,17 @@ export function ShareCardButton({ item, settings, style }: ButtonProps) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.blue, overflow: 'hidden' },
-  photo: { flex: 1, overflow: 'hidden', backgroundColor: colors.photoBg },
-  placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
-  placeholderText: { fontFamily: fonts.extrabold, color: colors.blue },
-  badge: { position: 'absolute', alignSelf: 'center', backgroundColor: colors.done },
-  badgeText: { fontFamily: fonts.extrabold, color: colors.ink },
+  card: { backgroundColor: c.blue, overflow: 'hidden' },
+  photo: { flex: 1, overflow: 'hidden', backgroundColor: c.photoBg },
+  placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.soft },
+  placeholderText: { fontFamily: fonts.extrabold, color: c.blue },
+  badge: { position: 'absolute', alignSelf: 'center', backgroundColor: c.mintStrong },
+  badgeText: { fontFamily: fonts.extrabold, color: c.ink },
   tag: { position: 'absolute', backgroundColor: '#fff', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  tagName: { flex: 1, fontFamily: fonts.bold, color: colors.ink },
-  tagPrice: { fontFamily: fonts.bold, color: colors.blue },
+  tagName: { flex: 1, fontFamily: fonts.bold, color: c.ink },
+  tagPrice: { fontFamily: fonts.bold, color: c.blue },
   headline: { fontFamily: fonts.extrabold, color: '#fff' },
-  tagline: { fontFamily: fonts.semibold, color: colors.blueSub },
+  tagline: { fontFamily: fonts.semibold, color: c.blueSub },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   mark: { backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden', justifyContent: 'flex-end' },
   markFill: { height: '70%', backgroundColor: '#fff' },

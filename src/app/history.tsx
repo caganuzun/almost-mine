@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Drawing } from '../components/Drawing';
-import { FLOATING_BAR_SPACE, FloatingBar } from '../components/FloatingBar';
+import { TAB_BAR_SPACE, TabBar } from '../components/TabBar';
 import { Button, Label, PlusPill, Tile } from '../components/ui';
 import {
   dayLabel,
@@ -21,10 +21,13 @@ import {
 import { formatMoney, shiftEarnedCents } from '../lib/money';
 import { symbolForLabel, type SymbolName } from '../lib/symbols';
 import { useAppStore, useTicker } from '../store/AppStore';
-import { colors, fonts, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 /** Shifts, spends and things bought, grouped by day, with this month on top. */
 export default function History() {
+  const colors = useColors();
+  const styles = useStyles();
   const { state, dispatch } = useAppStore();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
@@ -37,7 +40,7 @@ export default function History() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + FLOATING_BAR_SPACE }]}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
         <Text accessibilityRole="header" style={styles.h1}>
           History
         </Text>
@@ -95,7 +98,7 @@ export default function History() {
         )}
         {entries.some((e) => e.removal) ? <Text style={styles.hint}>Made a mistake? Tap it, then tap Delete.</Text> : null}
       </ScrollView>
-      <FloatingBar />
+      <TabBar />
     </View>
   );
 }
@@ -104,6 +107,7 @@ type RowProps = { entry: HistoryEntry; now: number; first: boolean; open: boolea
 
 /** Tap a row to show its Delete button. */
 function Row({ entry: e, now, first, open, onPress, onDelete }: RowProps) {
+  const styles = useStyles();
   let symbol: SymbolName;
   let title: string;
   let detail: string;
@@ -171,7 +175,7 @@ function Row({ entry: e, now, first, open, onPress, onDelete }: RowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   body: {
     paddingHorizontal: 16,
     gap: 14,
@@ -180,36 +184,33 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   h1: {
-    fontFamily: fonts.extrabold,
-    fontSize: 32,
-    letterSpacing: -1,
+    fontFamily: fonts.display,
+    fontSize: 24,
     color: colors.ink,
     paddingHorizontal: 4,
     paddingTop: 8,
   },
   month: {
-    backgroundColor: colors.blue,
+    backgroundColor: colors.navy,
     borderRadius: radius.photo,
     padding: 22,
     gap: 12,
   },
   monthRow: { flexDirection: 'row', gap: 12 },
   monthNum: {
-    fontFamily: fonts.extrabold,
-    fontSize: 27,
-    letterSpacing: -1,
-    color: '#fff',
+    fontFamily: fonts.display,
+    fontSize: 20,
+    color: '#FFFFFF',
   },
   monthLine: {
     fontFamily: fonts.semibold,
     fontSize: 15,
     lineHeight: 21,
-    color: '#fff',
+    color: '#FFFFFF',
   },
   day: {
     fontFamily: fonts.bold,
     fontSize: 20,
-    letterSpacing: -0.4,
     color: colors.ink,
     paddingHorizontal: 4,
     paddingTop: 10,
@@ -230,4 +231,4 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
   hint: { fontFamily: fonts.medium, fontSize: 14, color: colors.sub, textAlign: 'center' },
   amount: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
-});
+}));

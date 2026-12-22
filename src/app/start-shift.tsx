@@ -5,16 +5,20 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Drawing } from '../components/Drawing';
 import { Sheet } from '../components/Sheet';
 import { ShiftLengthFields } from '../components/ShiftLengthFields';
-import { Field, ui } from '../components/ui';
+import { Field, useUi } from '../components/ui';
 import { allocate, formatMoney, parseDollars, wantsPerHourCents } from '../lib/money';
 import { checkPay } from '../lib/onboarding';
 import { parseShiftLength, splitMinutes } from '../lib/shiftLength';
 import { DEFAULT_SHIFT_MINUTES, QUICK_SHIFT_HOURS } from '../lib/startShift';
 import { useAppStore } from '../store/AppStore';
-import { colors, fonts } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 /** Before the timer runs: tap how long the shift is, so it can stop by itself. Pay is one tap away. */
 export default function StartShift() {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   const { state, dispatch } = useAppStore();
   const { settings } = state;
   const [rate, setRate] = useState((settings.hourlyCents / 100).toString());
@@ -27,8 +31,8 @@ export default function StartShift() {
 
   if (state.activeShift) {
     return (
-      <Sheet title="You are already working" symbol="work" submitTitle="OK" onSubmit={() => router.back()}>
-        <Text style={ui.label}>Tap Stop on the home screen when you are done.</Text>
+      <Sheet title="You are clocked in" symbol="work" submitTitle="OK" onSubmit={() => router.back()}>
+        <Text style={ui.label}>Tap Clock out on the home screen when you are done.</Text>
       </Sheet>
     );
   }
@@ -51,7 +55,7 @@ export default function StartShift() {
   }
 
   return (
-    <Sheet title="How long today?" symbol="work" submitTitle="Start" onSubmit={start} error={error}>
+    <Sheet title="How long today?" symbol="work" submitTitle="Clock in" onSubmit={start} error={error}>
       <View style={styles.grid}>
         {QUICK_SHIFT_HOURS.map((h) => {
           const on = !custom && Number(hours) === h;
@@ -119,7 +123,7 @@ export default function StartShift() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   cell: {
     flexBasis: '30%',
@@ -127,16 +131,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 92,
-    borderRadius: 26,
+    borderRadius: radius.button,
     backgroundColor: colors.card,
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: 'transparent',
   },
   on: { borderColor: colors.blue, backgroundColor: colors.mint },
-  num: { fontFamily: fonts.extrabold, fontSize: 36, lineHeight: 42, letterSpacing: -1, color: colors.ink },
+  num: { fontFamily: fonts.display, fontSize: 27, lineHeight: 32, color: colors.ink },
   unit: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub },
   result: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 6 },
-  resultText: { flexShrink: 1, fontFamily: fonts.extrabold, fontSize: 24, letterSpacing: -0.6, color: colors.ink },
+  resultText: { flexShrink: 1, fontFamily: fonts.display, fontSize: 18, color: colors.ink },
   pay: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   payText: { fontFamily: fonts.medium, fontSize: 17, color: colors.sub },
-});
+}));

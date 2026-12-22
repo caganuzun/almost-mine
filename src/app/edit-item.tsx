@@ -5,12 +5,16 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ItemForm } from '../components/ItemForm';
 import { Sheet } from '../components/Sheet';
-import { Button, ui } from '../components/ui';
+import { Button, useUi } from '../components/ui';
 import { draftFromItem, normalizeLink, validateItemDraft, type ItemDraft } from '../lib/item';
 import { useAppStore } from '../store/AppStore';
-import { colors, fonts } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 export default function EditItem() {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, dispatch } = useAppStore();
   const item = state.items.find((i) => i.id === id);
@@ -80,10 +84,10 @@ export default function EditItem() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   footer: { gap: 10, marginTop: 8 },
-  confirm: { gap: 10, backgroundColor: colors.tile, borderRadius: 18, padding: 14 },
+  confirm: { gap: 10, backgroundColor: colors.tile, borderRadius: radius.button, padding: 14 },
   row: { flexDirection: 'row', gap: 10 },
   gone: { flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: colors.bg },
   goneText: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, textAlign: 'center' },
-});
+}));

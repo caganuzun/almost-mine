@@ -4,12 +4,15 @@ import { LayoutChangeEvent, Platform, StyleSheet, Text, View } from 'react-nativ
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { clampPct, fillDurationMs, shouldCelebrate } from '../lib/celebrate';
-import { colors, fonts, radius } from '../theme';
+import { themed } from '../store/Theme';
+import { fonts, radius } from '../theme';
 import { Celebration } from './Celebration';
-import { SYMBOLS } from './Drawing';
+import { useSymbols } from './Drawing';
 
 type Props = {
   uri?: string;
+  /** A picture that ships with the app, instead of uri. */
+  source?: number;
   name: string;
   pct: number;
   /** Stable id of the item, so a new item taking the spot does not animate or celebrate. Defaults to name. */
@@ -22,15 +25,18 @@ type Props = {
  * The item photo starts black and white and turns to color from the bottom up as it fills.
  * Native: a gray layer with mixBlendMode "saturation" desaturates the unfilled top part.
  * Web: a grayscale copy of the image is clipped over the top part.
- * The unfilled part is also paler, and a bubble with the percentage rides on the color edge,
+ * The unfilled part is also paler, and a label with the percentage rides on the color edge,
  * so the level is clear even on a black and white product. No photo yet: a drawn gift fills up instead.
  * The color edge glides to each new percentage (Reanimated). When the same item reaches 100%,
  * confetti falls and an "It's all yours!" badge pops in.
  * TODO: verify the blend on a real iPhone and Android device.
  */
-export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H }: Props) {
+export function FillPhoto({ uri, source, name, pct, itemKey, height = PHOTO_H }: Props) {
+  const styles = useStyles();
+  const symbols = useSymbols();
   const p = clampPct(pct);
   const key = itemKey ?? name;
+  const photo = uri ? { uri } : source;
   const reduceMotion = useReducedMotion();
 
   const shown = useSharedValue(p);
@@ -68,25 +74,25 @@ export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H }: Props) 
 
   return (
     <View style={[styles.wrap, { height }]} accessibilityLabel={`${name}, ${p}% yours`} onLayout={onLayout}>
-      {uri ? (
-        <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      {photo ? (
+        <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.placeholder]}>
-          <Image source={SYMBOLS.gift} style={styles.gift} contentFit="contain" />
+          <Image source={symbols.gift} style={styles.gift} contentFit="contain" />
         </View>
       )}
 
       <Animated.View style={[styles.gray, grayStyle]} pointerEvents="none">
-        {Platform.OS !== 'web' ? null : uri ? (
+        {Platform.OS !== 'web' ? null : photo ? (
           <Image
-            source={{ uri }}
+            source={photo}
             contentFit="cover"
             // Same height as the photo so it lines up with the color image below.
             style={[styles.webGray, { height }]}
           />
         ) : (
           <View style={[styles.webGray, styles.placeholder, { height }]}>
-            <Image source={SYMBOLS.gift} style={styles.gift} contentFit="contain" />
+            <Image source={symbols.gift} style={styles.gift} contentFit="contain" />
           </View>
         )}
       </Animated.View>
@@ -105,26 +111,24 @@ export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H }: Props) 
 }
 
 const PHOTO_H = 300;
-const BUBBLE_H = 50;
+const BUBBLE_H = 36;
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   wrap: { height: PHOTO_H, borderRadius: radius.photo, overflow: 'hidden', backgroundColor: colors.photoBg },
-  placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mint },
-  gift: { width: '78%', height: '78%' },
-  haze: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(250,248,244,0.45)' },
+  placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.photoBg },
+  gift: { width: '52%', height: '52%' },
+  haze: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.haze },
   bubble: {
     position: 'absolute',
     top: 0,
-    right: 12,
+    right: 14,
     height: BUBBLE_H,
-    paddingHorizontal: 16,
-    borderRadius: 999,
+    borderRadius: BUBBLE_H / 2,
+    paddingHorizontal: 13,
     justifyContent: 'center',
-    backgroundColor: colors.blue,
-    borderWidth: 3,
-    borderColor: '#fff',
+    backgroundColor: '#FFFFFF',
   },
-  bubbleText: { fontFamily: fonts.extrabold, fontSize: 24, letterSpacing: -0.5, color: '#fff' },
+  bubbleText: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22, color: '#14452F', fontVariant: ['tabular-nums'] },
   gray: Platform.select({
     web: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
     default: {
@@ -141,10 +145,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    height: 4,
-    backgroundColor: '#fff',
-    shadowColor: colors.teal,
-    shadowOpacity: 0.6,
-    shadowRadius: 1,
+    height: 2,
+    backgroundColor: '#FFFFFF',
   },
-});
+}));

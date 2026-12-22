@@ -10,5 +10,5 @@ describe('progressLine', () => {
     expect(progressLine(47, 'Shoes', 'Pizza')).toBe('Pizza looked good on you. Shoes is still 47% yours.'));
   it('does not call rent a treat', () =>
     expect(progressLine(47, 'Shoes', 'Rent')).toBe('All taken care of. Shoes is still 47% yours.'));
-  it('celebrates when paid', () => expect(progressLine(100, 'Shoes', null)).toBe('Paid for. It is yours!'));
+  it('celebrates when paid', () => expect(progressLine(100, 'Shoes', null)).toBe('Paid off. Go get it.'));
 });

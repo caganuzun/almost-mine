@@ -1,7 +1,8 @@
 import type { ErrorBoundaryProps } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { radius } from '../theme';
 import { Button } from './ui';
 
 /**
@@ -9,6 +10,8 @@ import { Button } from './ui';
  * it may show before the app fonts load.
  */
 export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <ScrollView contentContainerStyle={styles.wrap} style={{ backgroundColor: colors.bg }}>
       <View style={styles.card} accessibilityLiveRegion="assertive">
@@ -23,10 +26,10 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   wrap: { flexGrow: 1, justifyContent: 'center', padding: 16 },
   card: { backgroundColor: colors.tile, borderRadius: radius.photo, padding: 24, gap: 8, alignItems: 'center', maxWidth: 430, width: '100%', alignSelf: 'center' },
   title: { fontSize: 22, fontWeight: '800', color: colors.ink, textAlign: 'center' },
   body: { fontSize: 15, color: colors.sub, textAlign: 'center', lineHeight: 21 },
   dev: { marginTop: 12, fontSize: 12, color: colors.sub },
-});
+}));

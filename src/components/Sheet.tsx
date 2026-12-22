@@ -4,7 +4,8 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SymbolName } from '../lib/symbols';
-import { colors, fonts, lift } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts } from '../theme';
 import { Drawing } from './Drawing';
 import { Button, Icon } from './ui';
 
@@ -22,16 +23,18 @@ type Props = {
 
 /** Shared layout for the modal forms (add item, log spend, settings). */
 export function Sheet({ title, symbol, children, submitTitle, onSubmit, error, footer }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.sheet }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <CloseButton />
         <View style={styles.head}>
-          {symbol ? <Drawing name={symbol} size={84} /> : null}
           <Text accessibilityRole="header" style={styles.h3}>
             {title}
           </Text>
+          {symbol ? <Drawing name={symbol} size={76} /> : null}
         </View>
         {children}
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -44,8 +47,9 @@ export function Sheet({ title, symbol, children, submitTitle, onSubmit, error, f
   );
 }
 
-/** Round floating button that closes a sheet (chevron down). */
+/** Closes a sheet. */
 export function CloseButton() {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -54,26 +58,16 @@ export function CloseButton() {
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       style={({ pressed }) => [styles.close, pressed && { opacity: 0.7 }]}
     >
-      <Icon name="chevron-down" size={24} />
+      <Icon name="close" size={32} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  close: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.tile,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-    ...lift,
-  },
+const useStyles = themed((colors) => StyleSheet.create({
+  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -10, marginTop: -6 },
   body: { padding: 20, paddingHorizontal: 20, paddingBottom: 28, gap: 16, maxWidth: 430, width: '100%', alignSelf: 'center' },
-  // Pulled up beside the close button, so the sheet fits without scrolling.
-  head: { alignItems: 'center', gap: 10, marginTop: -52, marginBottom: 6, marginHorizontal: 56 },
-  h3: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink, textAlign: 'center' },
-  error: { fontFamily: fonts.bold, color: colors.error, fontSize: 16, textAlign: 'center' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 4 },
+  h3: { flex: 1, fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: colors.blue },
+  error: { fontFamily: fonts.bold, color: colors.error, fontSize: 17 },
   actions: { paddingHorizontal: 20, paddingTop: 12, maxWidth: 470, width: '100%', alignSelf: 'center' },
-});
+}));
