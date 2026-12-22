@@ -12,10 +12,13 @@ import { Button, CircleAction, Label, PillBar, PillIcon, Tile } from '../compone
 import { allocate, formatMoney, hoursLeft, shiftEarnedCents, wholeDollars, withTips } from '../lib/money';
 import { shopLinks } from '../lib/productPage';
 import { useAppStore, useTicker } from '../store/AppStore';
-import { colors, fonts, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 /** One wish in full: the photo filling up, what it is, and where to get it. */
 export default function ItemDetail() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, dispatch } = useAppStore();
   const insets = useSafeAreaInsets();
@@ -132,7 +135,7 @@ export default function ItemDetail() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   body: { paddingHorizontal: 20, gap: 20, maxWidth: 430, width: '100%', alignSelf: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   name: { fontFamily: fonts.display, fontSize: 21, lineHeight: 25, color: colors.ink },
@@ -149,4 +152,4 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.bold, fontSize: 15, color: colors.blue },
   gone: { flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: colors.bg },
   goneText: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, textAlign: 'center' },
-});
+}));

@@ -13,7 +13,8 @@ import { validateItemDraft, type ItemDraft } from '../lib/item';
 import { DEFAULT_SHARE, checkPay } from '../lib/onboarding';
 import { packWelcomeDraft, readWelcomeDraft, WELCOME_DRAFT_KEY } from '../lib/welcomeDraft';
 import { newId, useAppStore } from '../store/AppStore';
-import { colors, fonts, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 const STEPS = 4;
 const DEMO_PCTS = [10, 40, 70, 100];
@@ -30,6 +31,8 @@ function Demo() {
 
 /** First run: what it does, first item, hourly pay, share for wants. Then home. */
 export default function Welcome() {
+  const colors = useColors();
+  const styles = useStyles();
   const { state, dispatch } = useAppStore();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
@@ -222,7 +225,7 @@ export default function Welcome() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   legal: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 19, color: colors.sub, textAlign: 'center', paddingHorizontal: 12 },
   legalLink: { fontFamily: fonts.bold, color: colors.blue },
   app: { paddingHorizontal: 16, gap: 12, maxWidth: 430, width: '100%', alignSelf: 'center', flexGrow: 1 },
@@ -242,4 +245,4 @@ const styles = StyleSheet.create({
   error: { fontFamily: fonts.bold, color: colors.error, fontSize: 16, textAlign: 'center' },
   skip: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   skipText: { fontFamily: fonts.bold, fontSize: 18, color: colors.blue, textDecorationLine: 'underline' },
-});
+}));

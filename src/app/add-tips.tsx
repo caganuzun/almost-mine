@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 
 import { Sheet } from '../components/Sheet';
 import { readTips } from '../components/TipsField';
-import { Field, ui } from '../components/ui';
+import { Field, useUi } from '../components/ui';
 import { tipsToast } from '../lib/copy';
 import { formatMoney, tipsToWants } from '../lib/money';
 import { useAppStore } from '../store/AppStore';
@@ -12,6 +12,7 @@ import { showToast } from '../store/toast';
 
 /** Tips for a shift that is already saved, like one that stopped by itself. */
 export default function AddTips() {
+  const ui = useUi();
   const { state, dispatch } = useAppStore();
   const p = useLocalSearchParams<{ index: string; at: string }>();
   const index = Number(p.index);

@@ -5,16 +5,20 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Drawing } from '../components/Drawing';
 import { Sheet } from '../components/Sheet';
 import { ShiftLengthFields } from '../components/ShiftLengthFields';
-import { Field, ui } from '../components/ui';
+import { Field, useUi } from '../components/ui';
 import { allocate, formatMoney, parseDollars, wantsPerHourCents } from '../lib/money';
 import { checkPay } from '../lib/onboarding';
 import { parseShiftLength, splitMinutes } from '../lib/shiftLength';
 import { DEFAULT_SHIFT_MINUTES, QUICK_SHIFT_HOURS } from '../lib/startShift';
 import { useAppStore } from '../store/AppStore';
-import { colors, fonts, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 /** Before the timer runs: tap how long the shift is, so it can stop by itself. Pay is one tap away. */
 export default function StartShift() {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   const { state, dispatch } = useAppStore();
   const { settings } = state;
   const [rate, setRate] = useState((settings.hourlyCents / 100).toString());
@@ -119,7 +123,7 @@ export default function StartShift() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   cell: {
     flexBasis: '30%',
@@ -139,4 +143,4 @@ const styles = StyleSheet.create({
   resultText: { flexShrink: 1, fontFamily: fonts.display, fontSize: 18, color: colors.ink },
   pay: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   payText: { fontFamily: fonts.medium, fontSize: 17, color: colors.sub },
-});
+}));

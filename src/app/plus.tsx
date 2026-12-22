@@ -2,14 +2,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { pageStyles } from '../components/Page';
+import { usePageStyles } from '../components/Page';
 import { FillRow, Pic } from '../components/PlusMoments';
 import { CloseButton } from '../components/Sheet';
 import { Button } from '../components/ui';
 import { spareCents, wholeDollars } from '../lib/money';
 import { FREE_FEATURES, PLUS_FEATURES, PLUS_ON_SALE, PLUS_PERIOD, PLUS_PRICE } from '../lib/plus';
 import { useAppStore } from '../store/AppStore';
-import { colors, fonts, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 /** Stand-ins for the things people have not added yet. */
 const EXAMPLES: Pic[] = [
@@ -25,6 +26,9 @@ const SLOTS = 4;
  * The first picture is the person's own. Price is shown up front; buying is switched off until store purchases are set up.
  */
 export default function Plus() {
+  const colors = useColors();
+  const styles = useStyles();
+  const pageStyles = usePageStyles();
   const insets = useSafeAreaInsets();
   const { state } = useAppStore();
   const win = useWindowDimensions();
@@ -88,12 +92,12 @@ export default function Plus() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   body: { padding: 16, paddingTop: 20, gap: 14, maxWidth: 430, width: '100%', alignSelf: 'center' },
   h1: { fontFamily: fonts.extrabold, fontSize: 30, lineHeight: 36, letterSpacing: -0.9, color: colors.ink, paddingHorizontal: 4 },
   card: { borderRadius: radius.photo, padding: 20, gap: 14 },
   free: { backgroundColor: colors.card },
-  plus: { backgroundColor: colors.blue },
+  plus: { backgroundColor: colors.navy },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap' },
   plan: { fontFamily: fonts.extrabold, fontSize: 24, letterSpacing: -0.6, color: colors.ink },
   onPlus: { color: '#fff' },
@@ -102,4 +106,4 @@ const styles = StyleSheet.create({
   text: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 24, color: colors.ink },
   main: { minHeight: 66 },
   now: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, textAlign: 'center', paddingVertical: 6 },
-});
+}));

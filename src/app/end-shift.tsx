@@ -6,17 +6,21 @@ import { Drawing } from '../components/Drawing';
 import { Sheet } from '../components/Sheet';
 import { ShiftLengthFields } from '../components/ShiftLengthFields';
 import { readTips, TipsField } from '../components/TipsField';
-import { ui } from '../components/ui';
+import { useUi } from '../components/ui';
 import { longShiftNote, shiftEndToast } from '../lib/copy';
 import { formatDuration } from '../lib/history';
 import { formatMoney, shiftEarnedCents, tipsToWants } from '../lib/money';
 import { parseShiftLength, splitMinutes } from '../lib/shiftLength';
 import { useAppStore } from '../store/AppStore';
 import { showToast } from '../store/toast';
-import { colors, fonts } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts } from '../theme';
 
 /** Save the running shift. The length can be fixed first, or the timer dropped if it was a mistake. */
 export default function EndShift() {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   const { state, dispatch } = useAppStore();
   const [now] = useState(() => Date.now());
   const shift = state.activeShift;
@@ -96,9 +100,9 @@ export default function EndShift() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   earned: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 24 },
   big: { fontFamily: fonts.display, fontSize: 39, color: colors.ink },
   link: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
   linkText: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
-});
+}));

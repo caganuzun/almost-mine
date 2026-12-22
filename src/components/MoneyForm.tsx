@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { parseDollars } from '../lib/money';
 import { MONEY_KINDS, type SymbolName } from '../lib/symbols';
-import { colors, fonts, radius } from '../theme';
+import { themed } from '../store/Theme';
+import { fonts, radius } from '../theme';
 import { Sheet } from './Sheet';
 import { Drawing } from './Drawing';
 import { bigInputWidth, Field, noOutline } from './ui';
@@ -19,6 +20,7 @@ type Props = {
 
 /** Pick a picture, pick an amount. Shared by "I spent" and "I saved". */
 export function MoneyForm({ title, symbol, submitTitle, onSave }: Props) {
+  const styles = useStyles();
   const [kind, setKind] = useState<string | null>(null);
   const [other, setOther] = useState('');
   const [amount, setAmount] = useState('');
@@ -90,7 +92,7 @@ export function MoneyForm({ title, symbol, submitTitle, onSave }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   kind: {
     flexBasis: '30%',
@@ -120,4 +122,4 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   chipText: { fontFamily: fonts.bold, fontSize: 19, color: colors.ink },
-});
+}));

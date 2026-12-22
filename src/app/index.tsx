@@ -20,13 +20,16 @@ import type { SymbolName } from '../lib/symbols';
 import { useAccount } from '../store/Account';
 import { useAppStore, useTicker } from '../store/AppStore';
 import { useToast } from '../store/toast';
-import { colors, fonts, isDark, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 /** Everything on this screen except the photo, so the photo takes the rest and nothing needs scrolling. */
-const AROUND_PHOTO = isDark ? 400 : 446;
+const AROUND_PHOTO = 446;
 
 /** One picture that fills up and one big button. Everything else lives a tap away. */
 export default function Home() {
+  const colors = useColors();
+  const styles = useStyles();
   const { state, dispatch, ready } = useAppStore();
   const account = useAccount();
   const insets = useSafeAreaInsets();
@@ -86,8 +89,7 @@ export default function Home() {
       <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
         {shown ? (
           <>
-            <View style={[{ gap: 14 }, isDark && { flexDirection: 'column-reverse' }]}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stripWrap} contentContainerStyle={styles.strip}>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stripWrap} contentContainerStyle={styles.strip}>
               {alloc.map((it) => {
                 const on = it.id === shown.id;
                 return (
@@ -123,9 +125,7 @@ export default function Home() {
               onPress={() => router.push({ pathname: '/item', params: { id: shown.id } })}
               style={({ pressed }) => [styles.tag, pressed && { opacity: 0.92 }]}
             >
-              <View style={isDark && { marginHorizontal: -16, marginTop: -insets.top - 12 }}>
-                <FillPhoto itemKey={shown.id} uri={shown.imageUri} name={shown.name} pct={shown.pct} height={photoH} bleed={isDark} />
-              </View>
+              <FillPhoto itemKey={shown.id} uri={shown.imageUri} name={shown.name} pct={shown.pct} height={photoH} />
               <View style={styles.words}>
                 <View style={styles.priceRow}>
                   <View style={{ flex: 1 }}>
@@ -144,7 +144,6 @@ export default function Home() {
                 <PunchRow pct={shown.pct} />
               </View>
             </Pressable>
-            </View>
 
             {full ? (
               <Pressable
@@ -152,7 +151,7 @@ export default function Home() {
                 onPress={bought}
                 style={({ pressed }) => [styles.work, styles.got, pressed && { opacity: 0.85 }]}
               >
-                <Text style={[styles.workText, { color: colors.onBlue }]}>I got it!</Text>
+                <Text style={[styles.workText, { color: colors.onFill }]}>I got it!</Text>
               </Pressable>
             ) : null}
             {full && spare >= 100 ? <SpareMoney cents={spare} onPress={addItem} /> : null}
@@ -205,6 +204,7 @@ export default function Home() {
 }
 
 function PictureButton({ symbol, label, onPress }: { symbol: SymbolName; label: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -220,7 +220,7 @@ function PictureButton({ symbol, label, onPress }: { symbol: SymbolName; label: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   body: { paddingHorizontal: 16, gap: 12, maxWidth: 480, width: '100%', alignSelf: 'center', flexGrow: 1 },
   stripWrap: { marginHorizontal: -16, flexGrow: 0 },
   strip: { paddingHorizontal: 16, gap: 8 },
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
   },
-  got: { backgroundColor: isDark ? colors.blue : colors.fill },
+  got: { backgroundColor: colors.fill },
   workText: { fontFamily: fonts.display, fontSize: 21, lineHeight: 26, color: colors.onBlue },
   live: { marginLeft: 'auto', alignItems: 'flex-end' },
   liveText: { fontFamily: fonts.display, fontSize: 23, lineHeight: 27, color: colors.blue, fontVariant: ['tabular-nums'] },
@@ -276,4 +276,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   toastText: { fontFamily: fonts.semibold, color: colors.bg, fontSize: 16 },
-});
+}));

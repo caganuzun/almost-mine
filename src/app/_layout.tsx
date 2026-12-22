@@ -4,13 +4,15 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorScreen } from '../components/ErrorScreen';
 import { NotificationSync } from '../components/Notifications';
 import { AccountProvider } from '../store/Account';
 import { AppStoreProvider } from '../store/AppStore';
-import { colors, fonts, isDark } from '../theme';
+import { ThemeProvider, useColors, useTheme } from '../store/Theme';
+import { fonts } from '../theme';
 import { WidgetSync } from '../widgets/WidgetSync';
 
 // A crashed screen shows a friendly retry card instead of a blank page.
@@ -25,10 +27,25 @@ export default function RootLayout() {
     HankenGrotesk_600SemiBold,
     HankenGrotesk_700Bold,
   });
-  useEffect(() => {
-    if (loaded) SplashScreen.hide();
-  }, [loaded]);
   if (!loaded) return null;
+  return (
+    <ThemeProvider>
+      <Screens />
+    </ThemeProvider>
+  );
+}
+
+function Screens() {
+  const colors = useColors();
+  const { name, ready } = useTheme();
+  // Wait for the saved theme too, so a dark phone never flashes a light screen.
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.style.backgroundColor = colors.bg;
+  }, [colors]);
+  if (!ready) return null;
 
   return (
     <SafeAreaProvider>
@@ -36,7 +53,7 @@ export default function RootLayout() {
         <AccountProvider>
           <NotificationSync />
           <WidgetSync />
-          <StatusBar style={isDark ? 'light' : 'dark'} />
+          <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
           <Stack
             screenOptions={{
               headerShown: false,

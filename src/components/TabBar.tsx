@@ -2,7 +2,8 @@ import { router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fonts } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts } from '../theme';
 import { Icon, type IconName } from './ui';
 
 const TABS: { path: '/' | '/history' | '/settings'; label: string; icon: IconName }[] = [
@@ -13,6 +14,8 @@ const TABS: { path: '/' | '/history' | '/settings'; label: string; icon: IconNam
 
 /** Bottom bar for the three main screens. */
 export function TabBar() {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const path = usePathname();
   return (
@@ -44,8 +47,8 @@ export function TabBar() {
 /** Space to leave under scrolling content so the bar does not cover it. */
 export const TAB_BAR_SPACE = 82;
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', justifyContent: 'center', backgroundColor: colors.sheet, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   tab: { flex: 1, maxWidth: 160, height: 66, alignItems: 'center', justifyContent: 'center', gap: 1 },
   label: { fontFamily: fonts.semibold, fontSize: 12, color: colors.sub },
-});
+}));

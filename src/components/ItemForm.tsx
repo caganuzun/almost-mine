@@ -11,10 +11,11 @@ import type { ItemDetails } from '../lib/types';
 import { savePhoto } from '../lib/photoStore';
 import { useAccount } from '../store/Account';
 import { newId } from '../store/AppStore';
-import { colors, fonts, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 import { Drawing } from './Drawing';
 import { PhotoBusy } from './PhotoBusy';
-import { Button, Field, Icon, ui } from './ui';
+import { Button, Field, Icon, useUi } from './ui';
 
 type Props = {
   draft: ItemDraft;
@@ -28,6 +29,9 @@ const LINK_FIRST = Platform.OS !== 'web';
 
 /** Photo, name, price and link fields. Shared by the add and edit screens. */
 export function ItemForm({ draft, onChange, error, short }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
+  const ui = useUi();
   const set = (patch: Partial<ItemDraft>) => onChange({ ...draft, ...patch });
   const setDetail = (patch: Partial<ItemDetails>) => set({ details: { ...draft.details, ...patch } });
   const { session } = useAccount();
@@ -185,7 +189,7 @@ export function ItemForm({ draft, onChange, error, short }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   fillRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   more: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   linkBig: {
@@ -223,4 +227,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
     overflow: 'hidden',
   },
-});
+}));

@@ -11,7 +11,8 @@ import { Button, Field } from '../components/ui';
 import { supabase } from '../lib/supabase';
 import { authErrorText, looksLikeEmail } from '../lib/sync';
 import { useAccount } from '../store/Account';
-import { colors, fonts, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -19,6 +20,8 @@ type Step = 'start' | 'email' | 'sent';
 
 /** The front door: Apple, Google or an email link. "Not now" keeps everything on this phone. */
 export default function SignIn() {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { afterSignIn, skip } = useAccount();
   const [step, setStep] = useState<Step>('start');
@@ -219,6 +222,8 @@ function Provider({
   dark?: boolean;
   busy?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const fg = dark ? '#fff' : colors.ink;
   return (
     <Pressable
@@ -241,6 +246,7 @@ function Provider({
 }
 
 function Link({ label, onPress, center }: { label: string; onPress: () => void; center?: boolean }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.link, center && { alignItems: 'center' }]}>
       <Text style={styles.linkText}>{label}</Text>
@@ -248,7 +254,7 @@ function Link({ label, onPress, center }: { label: string; onPress: () => void; 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   app: { paddingHorizontal: 16, gap: 12, maxWidth: 430, width: '100%', alignSelf: 'center', flexGrow: 1 },
   hero: { gap: 14, paddingTop: 36, paddingBottom: 28 },
   heroSub: { fontFamily: fonts.semibold, fontSize: 19, lineHeight: 26, color: colors.ink },
@@ -272,4 +278,4 @@ const styles = StyleSheet.create({
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { fontFamily: fonts.bold, fontSize: 15, color: colors.sub },
   fine: { fontFamily: fonts.medium, fontSize: 12, color: colors.sub, textAlign: 'center', opacity: 0.8 },
-});
+}));

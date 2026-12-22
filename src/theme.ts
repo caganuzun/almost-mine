@@ -1,4 +1,5 @@
 // Calm look: quiet background, one deep green, and a fresh green only where money is filling up.
+// Two themes with the same names; screens read the current one with useColors() or themed styles (store/Theme.tsx).
 // Older token names (blue, navy, soft...) are kept so every screen picks up the look.
 const light = {
   bg: '#F6F7F5',
@@ -23,9 +24,12 @@ const light = {
   soft: '#E9EEEA',
   line: '#E0E5E1',
   /** The part that is already paid for. */
-  fill: '#1FA463',
+  fill: '#157A48',
+  onFill: '#FFFFFF',
   error: '#B3372B',
   photoBg: '#E9ECE9',
+  /** Softens the part of a photo that is not paid for yet. */
+  haze: 'rgba(255,255,255,0.28)',
   done: '#1FA463',
   live: '#1FA463',
   plus: '#14452F',
@@ -53,8 +57,10 @@ const dark: typeof light = {
   soft: '#234839',
   line: '#2C4F40',
   fill: '#A6EBC0',
+  onFill: '#0C2118',
   error: '#FFB4A6',
   photoBg: '#234839',
+  haze: 'rgba(15,42,32,0.32)',
   done: '#A6EBC0',
   live: '#A6EBC0',
   plus: '#A6EBC0',
@@ -65,8 +71,8 @@ const dark: typeof light = {
   dark: '#0C2118',
 };
 
-export const isDark = process.env.EXPO_PUBLIC_LOOK === 'dark';
-export const colors = isDark ? dark : light;
+export type Colors = typeof light;
+export const themes = { light, dark };
 
 export const fonts = {
   medium: 'HankenGrotesk_500Medium',

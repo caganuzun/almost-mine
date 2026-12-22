@@ -21,10 +21,13 @@ import {
 import { formatMoney, shiftEarnedCents } from '../lib/money';
 import { symbolForLabel, type SymbolName } from '../lib/symbols';
 import { useAppStore, useTicker } from '../store/AppStore';
-import { colors, fonts, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 /** Shifts, spends and things bought, grouped by day, with this month on top. */
 export default function History() {
+  const colors = useColors();
+  const styles = useStyles();
   const { state, dispatch } = useAppStore();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
@@ -104,6 +107,7 @@ type RowProps = { entry: HistoryEntry; now: number; first: boolean; open: boolea
 
 /** Tap a row to show its Delete button. */
 function Row({ entry: e, now, first, open, onPress, onDelete }: RowProps) {
+  const styles = useStyles();
   let symbol: SymbolName;
   let title: string;
   let detail: string;
@@ -171,7 +175,7 @@ function Row({ entry: e, now, first, open, onPress, onDelete }: RowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   body: {
     paddingHorizontal: 16,
     gap: 14,
@@ -187,7 +191,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   month: {
-    backgroundColor: colors.blue,
+    backgroundColor: colors.navy,
     borderRadius: radius.photo,
     padding: 22,
     gap: 12,
@@ -196,13 +200,13 @@ const styles = StyleSheet.create({
   monthNum: {
     fontFamily: fonts.display,
     fontSize: 20,
-    color: colors.onBlue,
+    color: '#FFFFFF',
   },
   monthLine: {
     fontFamily: fonts.semibold,
     fontSize: 15,
     lineHeight: 21,
-    color: colors.onBlue,
+    color: '#FFFFFF',
   },
   day: {
     fontFamily: fonts.bold,
@@ -227,4 +231,4 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
   hint: { fontFamily: fonts.medium, fontSize: 14, color: colors.sub, textAlign: 'center' },
   amount: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
-});
+}));

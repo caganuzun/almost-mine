@@ -2,19 +2,23 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 
-import { colors, fonts, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
-export function Icon({ name, size = 22, color = colors.ink }: { name: IconName; size?: number; color?: string }) {
-  return <Ionicons name={name} size={size} color={color} />;
+export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color?: string }) {
+  const colors = useColors();
+  return <Ionicons name={name} size={size} color={color ?? colors.ink} />;
 }
 
 export function Tile({ children, style }: { children: ReactNode; style?: ViewStyle | ViewStyle[] }) {
+  const ui = useUi();
   return <View style={[ui.tile, style]}>{children}</View>;
 }
 
 export function Label({ children, color }: { children: ReactNode; color?: string }) {
+  const ui = useUi();
   return <Text style={[ui.label, color ? { color } : null]}>{children}</Text>;
 }
 
@@ -29,6 +33,8 @@ type ButtonProps = {
 
 /** Button: deep green for the main action, quiet for the rest. */
 export function Button({ title, onPress, kind = 'primary', style, disabled, accessibilityLabel }: ButtonProps) {
+  const colors = useColors();
+  const ui = useUi();
   const primary = kind === 'primary';
   return (
     <Pressable
@@ -67,6 +73,8 @@ export function CircleAction({
   live?: boolean;
   accessibilityLabel?: string;
 }) {
+  const colors = useColors();
+  const ui = useUi();
   return (
     <Pressable
       accessibilityRole="button"
@@ -86,10 +94,12 @@ export function CircleAction({
 
 /** White floating pill holding one or more icon buttons. */
 export function PillBar({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  const ui = useUi();
   return <View style={[ui.pillBar, style]}>{children}</View>;
 }
 
 export function PillIcon({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const ui = useUi();
   return (
     <Pressable
       accessibilityRole="button"
@@ -105,6 +115,8 @@ export function PillIcon({ icon, label, onPress }: { icon: IconName; label: stri
 
 /** Small sand pill link, like "See all". */
 export function Chip({ title, onPress, icon }: { title: string; onPress: () => void; icon?: IconName }) {
+  const colors = useColors();
+  const ui = useUi();
   return (
     <Pressable
       accessibilityRole="button"
@@ -120,6 +132,7 @@ export function Chip({ title, onPress, icon }: { title: string; onPress: () => v
 
 /** Positive money in a green pill. */
 export function PlusPill({ children }: { children: ReactNode }) {
+  const ui = useUi();
   return (
     <View style={ui.plusPill}>
       <Text style={ui.plusText}>{children}</Text>
@@ -128,6 +141,7 @@ export function PlusPill({ children }: { children: ReactNode }) {
 }
 
 export function Field({ label, error, style, ...props }: { label: string; error?: string | null } & TextInputProps) {
+  const ui = useUi();
   return (
     <View style={{ gap: 6 }}>
       <Text style={ui.fieldLabel}>{label}</Text>
@@ -149,7 +163,7 @@ export function bigInputWidth(text: string, digit: number): number {
   return Math.min(260, Math.max(2, text.length + 1) * digit);
 }
 
-export const ui = StyleSheet.create({
+export const useUi = themed((colors) => StyleSheet.create({
   tile: { backgroundColor: colors.tile, borderRadius: radius.tile, paddingVertical: 16, paddingHorizontal: 18 },
   label: { fontFamily: fonts.semibold, fontSize: 14, color: colors.sub },
   num: { fontFamily: fonts.display, fontSize: 20, color: colors.ink },
@@ -210,4 +224,4 @@ export const ui = StyleSheet.create({
     backgroundColor: colors.tile,
     minHeight: 52,
   },
-});
+}));

@@ -5,13 +5,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Section } from '../lib/legal';
 import type { SymbolName } from '../lib/symbols';
-import { colors, fonts, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 import { TAB_BAR_SPACE, TabBar } from './TabBar';
 import { Drawing } from './Drawing';
 import { Icon } from './ui';
 
 /** A full screen with a back button and a title, for settings and the info pages. */
 export function Page({ title, children, tabBar }: { title: string; children: ReactNode; tabBar?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -37,6 +40,7 @@ export function Page({ title, children, tabBar }: { title: string; children: Rea
 }
 
 export function BackButton() {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -52,6 +56,7 @@ export function BackButton() {
 
 /** A white group of rows, like the grouped lists in iOS Settings. */
 export function Group({ title, children }: { title?: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={{ gap: 8 }}>
       {title ? (
@@ -75,6 +80,8 @@ type RowProps = {
 };
 
 export function Row({ symbol, label, value, onPress, first, tone = 'normal', hint }: RowProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const content = (
     <>
       {symbol ? <Drawing name={symbol} size={32} /> : null}
@@ -108,6 +115,7 @@ export function Row({ symbol, label, value, onPress, first, tone = 'normal', hin
 
 /** Headed paragraphs for the privacy policy, terms and FAQ. */
 export function Sections({ sections }: { sections: Section[] }) {
+  const styles = useStyles();
   return (
     <View style={styles.group}>
       {sections.map((s, i) => (
@@ -122,11 +130,11 @@ export function Sections({ sections }: { sections: Section[] }) {
   );
 }
 
-export const pageStyles = StyleSheet.create({
+export const usePageStyles = themed((colors) => StyleSheet.create({
   note: { fontFamily: fonts.medium, fontSize: 13, color: colors.sub, textAlign: 'center', paddingHorizontal: 8 },
-});
+}));
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   body: { paddingHorizontal: 16, gap: 16, maxWidth: 430, width: '100%', alignSelf: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
   h1: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28, color: colors.ink, paddingHorizontal: 4 },
@@ -141,4 +149,4 @@ const styles = StyleSheet.create({
   section: { padding: 16, gap: 6 },
   sectionTitle: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   sectionBody: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, color: colors.sub },
-});
+}));

@@ -14,12 +14,14 @@ import Animated, {
 
 import { wholeDollars } from '../lib/money';
 import type { SymbolName } from '../lib/symbols';
-import { colors, fonts, radius } from '../theme';
-import { Drawing, SYMBOLS } from './Drawing';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
+import { Drawing, useSymbols } from './Drawing';
 import { Icon } from './ui';
 
 /** Small mark on a "+" that belongs to Plus, so nobody is surprised after tapping. */
 export function PlusTag() {
+  const styles = useStyles();
   return (
     <View style={styles.tag} pointerEvents="none">
       <Text style={styles.tagText}>Plus</Text>
@@ -29,6 +31,8 @@ export function PlusTag() {
 
 /** The item is paid for and money keeps coming: show it next to the empty spot it could fill. */
 export function SpareMoney({ cents, onPress }: { cents: number; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -56,6 +60,7 @@ export type Pic = { key: string; uri?: string; symbol: SymbolName };
 
 /** A row of pictures filling up one after another. With one picture it fills, and then nothing follows. */
 export function FillRow({ pics, slots, size }: { pics: Pic[]; slots: number; size: number }) {
+  const styles = useStyles();
   const still = useReducedMotion();
   const t = useSharedValue(0);
   useEffect(() => {
@@ -80,6 +85,9 @@ export function FillRow({ pics, slots, size }: { pics: Pic[]; slots: number; siz
 }
 
 function FillTile({ pic, index, t, size }: { pic: Pic; index: number; t: SharedValue<number>; size: number }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const symbols = useSymbols();
   const left = useAnimatedStyle(() => ({ height: (1 - Math.max(0, Math.min(1, t.value - index))) * size }));
   const check = useAnimatedStyle(() => ({ opacity: t.value >= index + 1 ? 1 : 0 }));
   return (
@@ -88,7 +96,7 @@ function FillTile({ pic, index, t, size }: { pic: Pic; index: number; t: SharedV
         {pic.uri ? (
           <Image source={{ uri: pic.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
         ) : (
-          <Image source={SYMBOLS[pic.symbol]} style={{ width: '74%', height: '74%' }} contentFit="contain" />
+          <Image source={symbols[pic.symbol]} style={{ width: '74%', height: '74%' }} contentFit="contain" />
         )}
         <Animated.View style={[styles.gray, left]} />
         <Animated.View style={[styles.haze, left]} />
@@ -100,7 +108,7 @@ function FillTile({ pic, index, t, size }: { pic: Pic; index: number; t: SharedV
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   tag: {
     position: 'absolute',
     right: -4,
@@ -154,4 +162,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.mintStrong,
   },
-});
+}));

@@ -4,7 +4,8 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SymbolName } from '../lib/symbols';
-import { colors, fonts } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts } from '../theme';
 import { Drawing } from './Drawing';
 import { Button, Icon } from './ui';
 
@@ -22,6 +23,8 @@ type Props = {
 
 /** Shared layout for the modal forms (add item, log spend, settings). */
 export function Sheet({ title, symbol, children, submitTitle, onSubmit, error, footer }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.sheet }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -46,6 +49,7 @@ export function Sheet({ title, symbol, children, submitTitle, onSubmit, error, f
 
 /** Closes a sheet. */
 export function CloseButton() {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -59,11 +63,11 @@ export function CloseButton() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -10, marginTop: -6 },
   body: { padding: 20, paddingHorizontal: 20, paddingBottom: 28, gap: 16, maxWidth: 430, width: '100%', alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 4 },
   h3: { flex: 1, fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: colors.blue },
   error: { fontFamily: fonts.bold, color: colors.error, fontSize: 17 },
   actions: { paddingHorizontal: 20, paddingTop: 12, maxWidth: 470, width: '100%', alignSelf: 'center' },
-});
+}));
