@@ -133,10 +133,11 @@ export default function SignIn() {
           <Text style={styles.heroSub}>The stuff you want, one shift at a time.</Text>
         </View>
 
+        {step === 'start' && <View style={{ flex: 1 }} />}
         {step === 'start' && (
           <View style={{ gap: 10 }}>
             {/* The big one needs no account, so nobody gets stuck at the door. */}
-            <Button title="Start" accessibilityLabel="Start without an account" onPress={notNow} style={{ minHeight: 78 }} />
+            <Button title="Start" accessibilityLabel="Start without an account" onPress={notNow} style={{ minHeight: 62 }} />
             <Text style={styles.or}>or keep it safe with</Text>
             {Platform.OS === 'ios' && appleOk ? (
               <AppleAuthentication.AppleAuthenticationButton
@@ -197,7 +198,7 @@ export default function SignIn() {
         {error && <Text style={styles.error}>{error}</Text>}
         {note && !error && <Text style={styles.error}>{note}</Text>}
 
-        <View style={{ flex: 1 }} />
+        {step !== 'start' && <View style={{ flex: 1 }} />}
         {step !== 'start' && <Link label="‹ Other ways to sign in" onPress={() => setStep('start')} center />}
         <Text style={styles.fine}>We never touch your bank.</Text>
       </ScrollView>
@@ -250,7 +251,7 @@ function Link({ label, onPress, center }: { label: string; onPress: () => void; 
 const styles = StyleSheet.create({
   app: { paddingHorizontal: 16, gap: 12, maxWidth: 430, width: '100%', alignSelf: 'center', flexGrow: 1 },
   hero: { gap: 14, paddingTop: 36, paddingBottom: 28 },
-  heroSub: { fontFamily: fonts.semibold, fontSize: 21, lineHeight: 27, color: colors.ink },
+  heroSub: { fontFamily: fonts.semibold, fontSize: 19, lineHeight: 26, color: colors.ink },
   or: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub, textAlign: 'center', marginTop: 10 },
   provider: {
     minHeight: 56,

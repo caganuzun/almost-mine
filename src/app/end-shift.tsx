@@ -91,7 +91,7 @@ export default function EndShift() {
 
 const styles = StyleSheet.create({
   earned: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 24 },
-  big: { fontFamily: fonts.display, fontSize: 61, color: colors.ink },
+  big: { fontFamily: fonts.display, fontSize: 39, color: colors.ink },
   link: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
   linkText: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
 });

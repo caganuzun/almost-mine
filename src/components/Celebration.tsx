@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { CELEBRATE_LINE, ConfettiPiece, makeConfetti } from '../lib/celebrate';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
 
 type Props = {
   /** Show the "PAID" stamp. */
@@ -43,7 +43,7 @@ export function Celebration({ visible, burst, reduceMotion, width, height }: Pro
 
   const badgeStyle = useAnimatedStyle(() => ({
     opacity: pop.value === 0 ? 0 : Math.min(1, 2.6 - pop.value),
-    transform: [{ rotate: '-11deg' }, { scale: pop.value }],
+    transform: [{ rotate: '-5deg' }, { scale: pop.value }],
   }));
 
   if (!visible) return null;
@@ -54,7 +54,7 @@ export function Celebration({ visible, burst, reduceMotion, width, height }: Pro
         ? pieces.map((p, i) => <Piece key={`${burst}-${i}`} piece={p} width={width} height={height} />)
         : null}
       <Animated.View style={[styles.badge, badgeStyle]} accessibilityRole="text" accessibilityLiveRegion="polite">
-        <Text style={styles.paid}>PAID</Text>
+        <Text style={styles.paid}>Paid</Text>
         <Text style={styles.badgeText}>{CELEBRATE_LINE}</Text>
       </Animated.View>
     </View>
@@ -98,16 +98,16 @@ const styles = StyleSheet.create({
   piece: { position: 'absolute', top: 0, left: 0 },
   badge: {
     position: 'absolute',
-    top: '34%',
+    top: '36%',
     alignSelf: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    borderWidth: 6,
-    borderColor: colors.stamp,
-    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderWidth: 2.5,
+    borderColor: '#14452F',
+    borderRadius: 14,
     paddingVertical: 4,
     paddingHorizontal: 24,
   },
-  paid: { fontFamily: fonts.display, fontSize: 76, lineHeight: 78, letterSpacing: 3, color: colors.stamp },
-  badgeText: { fontFamily: fonts.bold, fontSize: 18, color: colors.stamp, marginBottom: 4 },
+  paid: { fontFamily: fonts.extrabold, fontSize: 40, lineHeight: 46, letterSpacing: -0.5, color: '#14452F' },
+  badgeText: { fontFamily: fonts.bold, fontSize: 16, color: '#14452F', marginBottom: 4 },
 });

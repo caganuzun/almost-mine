@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   },
   h1: {
     fontFamily: fonts.display,
-    fontSize: 38,
+    fontSize: 24,
     color: colors.ink,
     paddingHorizontal: 4,
     paddingTop: 8,
@@ -184,14 +184,14 @@ const styles = StyleSheet.create({
   monthRow: { flexDirection: 'row', gap: 12 },
   monthNum: {
     fontFamily: fonts.display,
-    fontSize: 32,
-    color: '#fff',
+    fontSize: 20,
+    color: colors.onBlue,
   },
   monthLine: {
     fontFamily: fonts.semibold,
     fontSize: 15,
     lineHeight: 21,
-    color: '#fff',
+    color: colors.onBlue,
   },
   day: {
     fontFamily: fonts.bold,

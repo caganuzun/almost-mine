@@ -27,7 +27,7 @@ type ButtonProps = {
   accessibilityLabel?: string;
 };
 
-/** Full pill button: petrol for the main action, sand for the rest. */
+/** Button: deep green for the main action, quiet for the rest. */
 export function Button({ title, onPress, kind = 'primary', style, disabled, accessibilityLabel }: ButtonProps) {
   const primary = kind === 'primary';
   return (
@@ -45,7 +45,7 @@ export function Button({ title, onPress, kind = 'primary', style, disabled, acce
       ]}
     >
       <Text
-        style={[ui.buttonText, primary ? { color: '#fff', fontFamily: fonts.display, fontSize: 27 } : { color: colors.blue, fontSize: 16 }]}
+        style={[ui.buttonText, primary ? { color: colors.onBlue, fontFamily: fonts.display, fontSize: 19 } : { color: colors.blue, fontSize: 16 }]}
       >
         {title}
       </Text>
@@ -74,8 +74,8 @@ export function CircleAction({
       onPress={onPress}
       style={({ pressed }) => [ui.circleWrap, pressed && { opacity: 0.8 }]}
     >
-      <View style={[ui.circle, live && { backgroundColor: colors.stamp }]}>
-        <Icon name={icon} size={24} color="#fff" />
+      <View style={[ui.circle, live && { backgroundColor: colors.fill }]}>
+        <Icon name={icon} size={24} color={colors.onBlue} />
       </View>
       <Text style={ui.circleLabel} numberOfLines={1}>
         {label}
@@ -152,7 +152,7 @@ export function bigInputWidth(text: string, digit: number): number {
 export const ui = StyleSheet.create({
   tile: { backgroundColor: colors.tile, borderRadius: radius.tile, paddingVertical: 16, paddingHorizontal: 18 },
   label: { fontFamily: fonts.semibold, fontSize: 14, color: colors.sub },
-  num: { fontFamily: fonts.display, fontSize: 31, color: colors.ink },
+  num: { fontFamily: fonts.display, fontSize: 20, color: colors.ink },
   button: {
     minHeight: 54,
     borderRadius: radius.button,
@@ -196,7 +196,7 @@ export const ui = StyleSheet.create({
   plusPill: { backgroundColor: colors.plus, borderRadius: 8, paddingVertical: 3, paddingHorizontal: 8 },
   plusText: { fontFamily: fonts.bold, fontSize: 16, color: colors.plusText },
   fieldLabel: { fontFamily: fonts.semibold, fontSize: 14, color: colors.sub },
-  inputError: { borderColor: colors.error, borderWidth: 3 },
+  inputError: { borderColor: colors.error, borderWidth: 2 },
   fieldError: { fontFamily: fonts.bold, fontSize: 16, color: colors.error },
   input: {
     fontFamily: fonts.medium,

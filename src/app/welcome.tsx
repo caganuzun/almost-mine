@@ -18,14 +18,14 @@ import { colors, fonts, radius } from '../theme';
 const STEPS = 4;
 const DEMO_PCTS = [10, 40, 70, 100];
 
-/** The whole idea without reading: a gift that fills up, over and over. */
+/** The whole idea without reading: a thing you want that fills up, over and over. */
 function Demo() {
   const [i, setI] = useState(0);
   useEffect(() => {
     const t = setTimeout(() => setI((n) => (n + 1) % DEMO_PCTS.length), i === DEMO_PCTS.length - 1 ? 2600 : 1300);
     return () => clearTimeout(t);
   }, [i]);
-  return <FillPhoto name="Gift" pct={DEMO_PCTS[i]} height={290} />;
+  return <FillPhoto name="Skateboard" source={require('../../assets/photos/demo.jpg')} pct={DEMO_PCTS[i]} height={340} />;
 }
 
 /** First run: what it does, first item, hourly pay, share for wants. Then home. */
@@ -229,15 +229,15 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   back: { width: 44, height: 44, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', gap: 6 },
-  dot: { width: 22, height: 6, borderRadius: 3, backgroundColor: '#fff' },
+  dot: { width: 22, height: 6, borderRadius: 3, backgroundColor: colors.line },
   dotOn: { backgroundColor: colors.blue },
   center: { gap: 20 },
   pic: { marginTop: 12 },
-  h1: { fontFamily: fonts.display, fontSize: 50, lineHeight: 48, color: colors.blue },
-  poster: { fontFamily: fonts.display, fontSize: 66, lineHeight: 60, color: colors.blue },
+  h1: { fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: colors.blue },
+  poster: { fontFamily: fonts.display, fontSize: 42, lineHeight: 50, color: colors.blue },
   small: { fontFamily: fonts.semibold, fontSize: 19, lineHeight: 25, color: colors.ink, marginTop: -8 },
   payRow: { flexDirection: 'row', alignItems: 'center' },
-  payText: { fontFamily: fonts.display, fontSize: 85, color: colors.ink },
+  payText: { fontFamily: fonts.display, fontSize: 54, color: colors.ink },
   payInput: { ...noOutline, paddingVertical: 0, paddingHorizontal: 6 },
   error: { fontFamily: fonts.bold, color: colors.error, fontSize: 16, textAlign: 'center' },
   skip: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },

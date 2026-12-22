@@ -1,5 +1,4 @@
-import { Barlow_500Medium, Barlow_600SemiBold, Barlow_700Bold, Barlow_800ExtraBold } from '@expo-google-fonts/barlow';
-import { BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed';
+import { HankenGrotesk_500Medium, HankenGrotesk_600SemiBold, HankenGrotesk_700Bold } from '@expo-google-fonts/hanken-grotesk';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -11,7 +10,7 @@ import { ErrorScreen } from '../components/ErrorScreen';
 import { NotificationSync } from '../components/Notifications';
 import { AccountProvider } from '../store/Account';
 import { AppStoreProvider } from '../store/AppStore';
-import { colors, fonts } from '../theme';
+import { colors, fonts, isDark } from '../theme';
 import { WidgetSync } from '../widgets/WidgetSync';
 
 // A crashed screen shows a friendly retry card instead of a blank page.
@@ -22,11 +21,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    Barlow_500Medium,
-    Barlow_600SemiBold,
-    Barlow_700Bold,
-    Barlow_800ExtraBold,
-    BarlowCondensed_800ExtraBold,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
+    HankenGrotesk_700Bold,
   });
   useEffect(() => {
     if (loaded) SplashScreen.hide();
@@ -39,7 +36,7 @@ export default function RootLayout() {
         <AccountProvider>
           <NotificationSync />
           <WidgetSync />
-          <StatusBar style="dark" />
+          <StatusBar style={isDark ? 'light' : 'dark'} />
           <Stack
             screenOptions={{
               headerShown: false,

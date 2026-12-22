@@ -4,18 +4,20 @@ import { LayoutChangeEvent, Platform, StyleSheet, Text, View } from 'react-nativ
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { clampPct, fillDurationMs, shouldCelebrate } from '../lib/celebrate';
-import { colors, fonts } from '../theme';
+import { colors, fonts, radius } from '../theme';
 import { Celebration } from './Celebration';
 import { SYMBOLS } from './Drawing';
 
 type Props = {
   uri?: string;
+  /** A picture that ships with the app, instead of uri. */
+  source?: number;
   name: string;
   pct: number;
   /** Stable id of the item, so a new item taking the spot does not animate or celebrate. Defaults to name. */
   itemKey?: string;
-  /** Color of the page behind it, seen through the cut corners and the hole. Defaults to the page green. */
-  page?: string;
+  /** Edge to edge at the top of a screen, so without round corners. */
+  bleed?: boolean;
   /** Photo height; defaults to 300. */
   height?: number;
 };
@@ -24,15 +26,16 @@ type Props = {
  * The item photo starts black and white and turns to color from the bottom up as it fills.
  * Native: a gray layer with mixBlendMode "saturation" desaturates the unfilled top part.
  * Web: a grayscale copy of the image is clipped over the top part.
- * The unfilled part is also paler, and a flag with the percentage rides on the color edge,
+ * The unfilled part is also paler, and a label with the percentage rides on the color edge,
  * so the level is clear even on a black and white product. No photo yet: a drawn gift fills up instead.
  * The color edge glides to each new percentage (Reanimated). When the same item reaches 100%,
  * confetti falls and an "It's all yours!" badge pops in.
  * TODO: verify the blend on a real iPhone and Android device.
  */
-export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H, page = colors.bg }: Props) {
+export function FillPhoto({ uri, source, name, pct, itemKey, height = PHOTO_H, bleed }: Props) {
   const p = clampPct(pct);
   const key = itemKey ?? name;
+  const photo = uri ? { uri } : source;
   const reduceMotion = useReducedMotion();
 
   const shown = useSharedValue(p);
@@ -69,9 +72,9 @@ export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H, page = co
   }
 
   return (
-    <View style={[styles.wrap, { height }]} accessibilityLabel={`${name}, ${p}% yours`} onLayout={onLayout}>
-      {uri ? (
-        <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+    <View style={[styles.wrap, { height }, bleed && { borderRadius: 0 }]} accessibilityLabel={`${name}, ${p}% yours`} onLayout={onLayout}>
+      {photo ? (
+        <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.placeholder]}>
           <Image source={SYMBOLS.gift} style={styles.gift} contentFit="contain" />
@@ -79,9 +82,9 @@ export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H, page = co
       )}
 
       <Animated.View style={[styles.gray, grayStyle]} pointerEvents="none">
-        {Platform.OS !== 'web' ? null : uri ? (
+        {Platform.OS !== 'web' ? null : photo ? (
           <Image
-            source={{ uri }}
+            source={photo}
             contentFit="cover"
             // Same height as the photo so it lines up with the color image below.
             style={[styles.webGray, { height }]}
@@ -94,10 +97,6 @@ export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H, page = co
       </Animated.View>
       <Animated.View style={[styles.haze, grayStyle]} pointerEvents="none" />
       <Animated.View style={[styles.edge, edgeStyle]} pointerEvents="none" />
-      {/* The shape of a price tag: two cut corners and a hole for the string. */}
-      <View style={[styles.corner, { left: -CUT, backgroundColor: page }]} pointerEvents="none" />
-      <View style={[styles.corner, { right: -CUT, backgroundColor: page }]} pointerEvents="none" />
-      <View style={[styles.hole, { backgroundColor: page }]} pointerEvents="none" />
       {p < 100 ? (
         <Animated.View style={[styles.bubble, bubbleStyle]} pointerEvents="none">
           <Text style={styles.bubbleText}>{p}%</Text>
@@ -111,26 +110,24 @@ export function FillPhoto({ uri, name, pct, itemKey, height = PHOTO_H, page = co
 }
 
 const PHOTO_H = 300;
-const BUBBLE_H = 52;
-const CUT = 34;
+const BUBBLE_H = 36;
 
 const styles = StyleSheet.create({
-  wrap: { height: PHOTO_H, overflow: 'hidden', backgroundColor: colors.photoBg },
-  placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
-  corner: { position: 'absolute', top: -CUT, width: CUT * 2, height: CUT * 2, transform: [{ rotate: '45deg' }] },
-  hole: { position: 'absolute', top: 12, alignSelf: 'center', width: 34, height: 34, borderRadius: 17, borderWidth: 6, borderColor: colors.blue },
-  gift: { width: '78%', height: '78%' },
-  haze: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(255,255,255,0.4)' },
+  wrap: { height: PHOTO_H, borderRadius: radius.photo, overflow: 'hidden', backgroundColor: colors.photoBg },
+  placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.photoBg },
+  gift: { width: '52%', height: '52%' },
+  haze: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(255,255,255,0.28)' },
   bubble: {
     position: 'absolute',
     top: 0,
-    right: 0,
+    right: 14,
     height: BUBBLE_H,
-    paddingHorizontal: 14,
+    borderRadius: BUBBLE_H / 2,
+    paddingHorizontal: 13,
     justifyContent: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: '#FFFFFF',
   },
-  bubbleText: { fontFamily: fonts.display, fontSize: 38, lineHeight: 46, color: '#fff' },
+  bubbleText: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22, color: '#14452F', fontVariant: ['tabular-nums'] },
   gray: Platform.select({
     web: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
     default: {
@@ -147,7 +144,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    height: 4,
-    backgroundColor: colors.blue,
+    height: 2,
+    backgroundColor: '#FFFFFF',
   },
 });

@@ -19,10 +19,10 @@ import type { SymbolName } from '../lib/symbols';
 import { useAccount } from '../store/Account';
 import { useAppStore, useTicker } from '../store/AppStore';
 import { useToast } from '../store/toast';
-import { colors, fonts, radius } from '../theme';
+import { colors, fonts, isDark, radius } from '../theme';
 
 /** Everything on this screen except the photo, so the photo takes the rest and nothing needs scrolling. */
-const AROUND_PHOTO = 505;
+const AROUND_PHOTO = isDark ? 400 : 446;
 
 /** One picture that fills up and one big button. Everything else lives a tap away. */
 export default function Home() {
@@ -72,6 +72,8 @@ export default function Home() {
   if (!state.onboarded) return <Redirect href="/welcome" />;
 
   const full = !!shown && shown.pct >= 100;
+  // One loud button at a time: once the thing is paid for, that is "I got it!".
+  const quiet = full || !!state.activeShift;
   const photoH = Math.max(
     win.height < 620 ? 120 : 210,
     Math.min(420, win.height - insets.top - insets.bottom - AROUND_PHOTO - (full ? 90 : 0)),
@@ -82,6 +84,7 @@ export default function Home() {
       <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
         {shown ? (
           <>
+            <View style={[{ gap: 14 }, isDark && { flexDirection: 'column-reverse' }]}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stripWrap} contentContainerStyle={styles.strip}>
               {alloc.map((it) => {
                 const on = it.id === shown.id;
@@ -117,7 +120,9 @@ export default function Home() {
               onPress={() => router.push({ pathname: '/item', params: { id: shown.id } })}
               style={({ pressed }) => [styles.tag, pressed && { opacity: 0.92 }]}
             >
-              <FillPhoto itemKey={shown.id} uri={shown.imageUri} name={shown.name} pct={shown.pct} height={photoH} />
+              <View style={isDark && { marginHorizontal: -16, marginTop: -insets.top - 12 }}>
+                <FillPhoto itemKey={shown.id} uri={shown.imageUri} name={shown.name} pct={shown.pct} height={photoH} bleed={isDark} />
+              </View>
               <View style={styles.words}>
                 <View style={styles.priceRow}>
                   <View style={{ flex: 1 }}>
@@ -136,6 +141,7 @@ export default function Home() {
                 <PunchRow pct={shown.pct} />
               </View>
             </Pressable>
+            </View>
 
             {full ? (
               <Pressable
@@ -143,7 +149,7 @@ export default function Home() {
                 onPress={bought}
                 style={({ pressed }) => [styles.work, styles.got, pressed && { opacity: 0.85 }]}
               >
-                <Text style={[styles.workText, { color: colors.blue }]}>I got it!</Text>
+                <Text style={[styles.workText, { color: colors.onBlue }]}>I got it!</Text>
               </Pressable>
             ) : null}
             {full ? <ShareCardButton item={shown} settings={state.settings} /> : null}
@@ -162,10 +168,10 @@ export default function Home() {
           accessibilityRole="button"
           accessibilityLabel={state.activeShift ? `Clock out. ${formatMoney(live)} so far` : 'Clock in'}
           onPress={toggleShift}
-          style={({ pressed }) => [styles.work, !!state.activeShift && { backgroundColor: colors.tile }, pressed && { opacity: 0.85 }]}
+          style={({ pressed }) => [styles.work, quiet && { backgroundColor: state.activeShift ? colors.mint : colors.tile }, pressed && { opacity: 0.85 }]}
         >
-          <Icon name={state.activeShift ? 'stop' : 'play'} size={32} color={state.activeShift ? colors.stamp : '#fff'} />
-          <Text style={[styles.workText, !!state.activeShift && { color: colors.blue }]}>{state.activeShift ? 'Clock out' : 'Clock in'}</Text>
+          <Icon name={state.activeShift ? 'stop' : 'play'} size={22} color={quiet ? colors.blue : colors.onBlue} />
+          <Text style={[styles.workText, quiet && { color: colors.blue }]}>{state.activeShift ? 'Clock out' : 'Clock in'}</Text>
           {state.activeShift ? (
             <View style={styles.live}>
               <Text style={styles.liveText}>+{formatMoney(live)}</Text>
@@ -202,7 +208,7 @@ function PictureButton({ symbol, label, onPress }: { symbol: SymbolName; label: 
       onPress={onPress}
       style={({ pressed }) => [styles.picture, pressed && { opacity: 0.75 }]}
     >
-      <Drawing name={symbol} size={44} />
+      <Drawing name={symbol} size={34} />
       <Text style={styles.pictureText} numberOfLines={2}>
         {label}
       </Text>
@@ -214,21 +220,21 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 16, gap: 12, maxWidth: 480, width: '100%', alignSelf: 'center', flexGrow: 1 },
   stripWrap: { marginHorizontal: -16, flexGrow: 0 },
   strip: { paddingHorizontal: 16, gap: 8 },
-  thumb: { paddingBottom: 9, borderBottomWidth: 5, borderColor: 'transparent' },
+  thumb: { padding: 3, borderRadius: 17, borderWidth: 2, borderColor: 'transparent' },
   thumbOn: { borderColor: colors.blue },
-  thumbImg: { width: 52, height: 52, borderRadius: 6 },
+  thumbImg: { width: 52, height: 46, borderRadius: 12 },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tile },
-  thumbLetter: { fontFamily: fonts.display, fontSize: 32, color: colors.blue },
-  tag: { backgroundColor: colors.tile, borderBottomLeftRadius: radius.tile, borderBottomRightRadius: radius.tile, overflow: 'hidden' },
-  words: { gap: 12, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14 },
+  thumbLetter: { fontFamily: fonts.display, fontSize: 20, color: colors.blue },
+  tag: { gap: 14 },
+  words: { gap: 12, paddingHorizontal: 4, paddingBottom: 6 },
   priceRow: { flexDirection: 'row', gap: 12 },
-  name: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, color: colors.ink },
-  line: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: colors.sub },
-  money: { fontFamily: fonts.display, fontSize: 60, lineHeight: 54, color: colors.blue },
-  of: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 20, color: colors.sub },
+  name: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, color: colors.ink },
+  line: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.sub },
+  money: { fontFamily: fonts.display, fontSize: 38, lineHeight: 45, color: colors.blue },
+  of: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.sub },
   today: { fontFamily: fonts.bold, fontSize: 17, color: colors.blue, textAlign: 'center' },
   work: {
-    minHeight: 78,
+    minHeight: 62,
     borderRadius: radius.button,
     paddingHorizontal: 18,
     backgroundColor: colors.blue,
@@ -237,15 +243,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
   },
-  got: { backgroundColor: colors.gold },
-  workText: { fontFamily: fonts.display, fontSize: 40, lineHeight: 46, color: '#fff' },
+  got: { backgroundColor: isDark ? colors.blue : colors.fill },
+  workText: { fontFamily: fonts.display, fontSize: 21, lineHeight: 26, color: colors.onBlue },
   live: { marginLeft: 'auto', alignItems: 'flex-end' },
-  liveText: { fontFamily: fonts.display, fontSize: 36, lineHeight: 38, color: colors.blue, fontVariant: ['tabular-nums'] },
+  liveText: { fontFamily: fonts.display, fontSize: 23, lineHeight: 27, color: colors.blue, fontVariant: ['tabular-nums'] },
   clock: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub, fontVariant: ['tabular-nums'] },
   pair: { flexDirection: 'row', gap: 12 },
   picture: {
     flex: 1,
-    minHeight: 66,
+    minHeight: 60,
     borderRadius: radius.button,
     paddingHorizontal: 12,
     backgroundColor: colors.tile,
@@ -253,9 +259,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  pictureText: { flex: 1, fontFamily: fonts.bold, fontSize: 19, lineHeight: 23, color: colors.ink },
+  pictureText: { flex: 1, fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.ink },
   empty: { flexGrow: 1, justifyContent: 'center', gap: 22, paddingVertical: 40 },
-  emptyTitle: { fontFamily: fonts.display, fontSize: 72, lineHeight: 66, color: colors.blue },
+  emptyTitle: { fontFamily: fonts.display, fontSize: 46, lineHeight: 54, color: colors.blue },
   toast: {
     position: 'absolute',
     alignSelf: 'center',
@@ -265,5 +271,5 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 18,
   },
-  toastText: { fontFamily: fonts.semibold, color: '#fff', fontSize: 17 },
+  toastText: { fontFamily: fonts.semibold, color: colors.bg, fontSize: 16 },
 });

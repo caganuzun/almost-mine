@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -10, marginTop: -6 },
   body: { padding: 20, paddingHorizontal: 20, paddingBottom: 28, gap: 16, maxWidth: 430, width: '100%', alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 4 },
-  h3: { flex: 1, fontFamily: fonts.display, fontSize: 50, lineHeight: 48, color: colors.blue },
+  h3: { flex: 1, fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: colors.blue },
   error: { fontFamily: fonts.bold, color: colors.error, fontSize: 17 },
   actions: { paddingHorizontal: 20, paddingTop: 12, maxWidth: 470, width: '100%', alignSelf: 'center' },
 });

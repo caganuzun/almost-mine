@@ -1,23 +1,18 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { colors, fonts } from '../theme';
 
-/** The name as the idea: the letters are filled up almost to the top. */
-export function Wordmark({ size = 112 }: { size?: number }) {
-  const line = size * 0.86;
-  const type = { fontFamily: fonts.display, fontSize: size, lineHeight: line };
-  const height = line * 2;
+/** The name as the idea: "Almost" is still pale, "Mine" has its full color. */
+export function Wordmark() {
   return (
-    <View style={{ height }} accessible accessibilityRole="header" accessibilityLabel="Almost Mine">
-      <Text style={[type, { color: '#fff' }]}>{'Almost\nMine'}</Text>
-      <View style={[styles.fill, { height: height * 0.72 }]}>
-        <Text style={[type, styles.bottom, { color: colors.blue }]}>{'Almost\nMine'}</Text>
-      </View>
-    </View>
+    <Text style={styles.name} accessibilityRole="header" accessibilityLabel="Almost Mine">
+      <Text style={styles.almost}>{'Almost\n'}</Text>
+      Mine
+    </Text>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  name: { fontFamily: fonts.display, fontSize: 64, lineHeight: 66, letterSpacing: -2, color: colors.blue },
+  almost: { color: colors.pale },
 });

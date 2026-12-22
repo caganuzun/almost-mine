@@ -129,7 +129,7 @@ export const pageStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 16, gap: 16, maxWidth: 430, width: '100%', alignSelf: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
-  h1: { fontFamily: fonts.display, fontSize: 38, lineHeight: 46, color: colors.ink, paddingHorizontal: 4 },
+  h1: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28, color: colors.ink, paddingHorizontal: 4 },
   icon: { width: 52, height: 52, borderRadius: radius.button, backgroundColor: colors.tile, alignItems: 'center', justifyContent: 'center' },
   groupTitle: { fontFamily: fonts.bold, fontSize: 15, color: colors.sub, paddingHorizontal: 6 },
   group: { backgroundColor: colors.tile, borderRadius: radius.tile, overflow: 'hidden' },

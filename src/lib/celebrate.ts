@@ -34,7 +34,7 @@ export type ConfettiPiece = {
   round: boolean;
 };
 
-export const CONFETTI_COLORS = ['#003B37', '#FFC52E', '#3DD68C', '#FFFFFF'];
+export const CONFETTI_COLORS = ['#14452F', '#1FA463', '#BDE7CE', '#FFFFFF'];
 
 /** Deterministic pieces (seeded), so tests and renders are stable. */
 export function makeConfetti(count: number, seed = 7): ConfettiPiece[] {

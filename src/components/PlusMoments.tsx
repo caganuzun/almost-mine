@@ -94,7 +94,7 @@ function FillTile({ pic, index, t, size }: { pic: Pic; index: number; t: SharedV
         <Animated.View style={[styles.haze, left]} />
       </View>
       <Animated.View style={[styles.check, check]}>
-        <Icon name="checkmark" size={14} color={colors.blue} />
+        <Icon name="checkmark" size={14} color={colors.dark} />
       </Animated.View>
     </View>
   );
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     borderColor: colors.sheet,
     backgroundColor: colors.blue,
   },
-  tagText: { fontFamily: fonts.bold, fontSize: 11, color: '#fff' },
+  tagText: { fontFamily: fonts.bold, fontSize: 11, color: colors.onBlue },
   spare: {
     minHeight: 84,
     borderRadius: radius.tile,

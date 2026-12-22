@@ -57,7 +57,7 @@ export default function ItemDetail() {
           </PillBar>
         </View>
 
-        <FillPhoto itemKey={it.id} uri={it.imageUri} name={it.name} pct={it.pct} height={300} page={colors.sheet} />
+        <FillPhoto itemKey={it.id} uri={it.imageUri} name={it.name} pct={it.pct} height={300} />
 
         <View>
           <Text accessibilityRole="header" style={styles.name} numberOfLines={2}>
@@ -135,8 +135,8 @@ export default function ItemDetail() {
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, gap: 20, maxWidth: 430, width: '100%', alignSelf: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  name: { fontFamily: fonts.display, fontSize: 33, lineHeight: 34, color: colors.ink },
-  money: { fontFamily: fonts.display, fontSize: 45, lineHeight: 46, color: colors.ink },
+  name: { fontFamily: fonts.display, fontSize: 21, lineHeight: 25, color: colors.ink },
+  money: { fontFamily: fonts.display, fontSize: 29, lineHeight: 34, color: colors.ink },
   of: { fontFamily: fonts.semibold, fontSize: 20, color: colors.sub },
   hours: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   hoursText: { flex: 1, fontFamily: fonts.bold, fontSize: 19, color: colors.ink },
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   h2: { fontFamily: fonts.extrabold, fontSize: 18, color: colors.ink },
   about: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.sub },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.button, backgroundColor: colors.tile },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.button, backgroundColor: colors.soft },
   chipText: { fontFamily: fonts.bold, fontSize: 15, color: colors.blue },
   gone: { flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: colors.bg },
   goneText: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink, textAlign: 'center' },

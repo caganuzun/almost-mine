@@ -1,15 +1,15 @@
 // Draws the app's own symbols (no emoji, no stock icon set) and renders them to PNG with headless Chromium.
-// One look for all: flat cut-out shapes in four inks, no outlines. Dark green, orange or gold carries the shape,
-// so every drawing reads on both the green page and white paper.
+// One look for all: flat cut-out shapes in shades of one green, no outlines.
 // Run from the repo root: NODE_PATH=$(npm root -g) node scripts/symbols/make-symbols.js   (needs `playwright`)
 const path = require('path');
 const { chromium } = require('playwright');
 
-const INK = '#003B37';
-const RED = '#FF6B3D';
-const YELLOW = '#FFB81C';
-const PALE = '#D3F5E3';
-const WHITE = '#FFFFFF';
+const DARK = process.env.EXPO_PUBLIC_LOOK === 'dark';
+const INK = DARK ? '#F3F7F4' : '#14452F';
+const RED = DARK ? '#6CC993' : '#3E9C6C';
+const YELLOW = DARK ? '#A6EBC0' : '#9ADBB5';
+const PALE = DARK ? '#3A6B55' : '#DCEFE4';
+const WHITE = DARK ? '#1A3B2E' : '#FFFFFF';
 
 const OUT = path.join(process.cwd(), 'assets', 'symbols');
 const SIZE = 288; // 96pt at 3x
