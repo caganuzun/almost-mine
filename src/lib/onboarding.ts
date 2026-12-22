@@ -13,13 +13,6 @@ export function checkPay(input: string): Check<number> {
   return { ok: true, value: cents };
 }
 
-export function checkItem(name: string, price: string): Check<{ name: string; priceCents: number }> {
-  if (!name.trim()) return { ok: false, error: 'Give it a name.' };
-  const priceCents = parseDollars(price);
-  if (!priceCents) return { ok: false, error: 'Add a price, like 80.' };
-  return { ok: true, value: { name: name.trim(), priceCents } };
-}
-
 /** How many of the ten coins light up for a share. A small share still lights one. */
 export function coinsForShare(sharePct: number): number {
   return Math.max(1, Math.min(10, Math.round(sharePct / 10)));

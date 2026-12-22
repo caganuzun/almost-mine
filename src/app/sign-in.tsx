@@ -145,6 +145,9 @@ export default function SignIn() {
 
         {step === 'start' && (
           <View style={{ gap: 10 }}>
+            {/* The big one needs no account, so nobody gets stuck at the door. */}
+            <Button title="Start" accessibilityLabel="Start without an account" onPress={notNow} style={{ minHeight: 72 }} />
+            <Text style={styles.or}>or keep it safe with</Text>
             {Platform.OS === 'ios' && appleOk ? (
               <AppleAuthentication.AppleAuthenticationButton
                 buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
@@ -154,11 +157,11 @@ export default function SignIn() {
                 onPress={apple}
               />
             ) : Platform.OS === 'ios' ? (
-              <Provider label="Continue with Apple" mark="" dark onPress={apple} busy={busy === 'apple'} />
+              <Provider label="Apple" mark="" dark onPress={apple} busy={busy === 'apple'} />
             ) : null}
-            <Provider label="Continue with Google" mark="G" onPress={google} busy={busy === 'google'} />
+            <Provider label="Google" mark="G" onPress={google} busy={busy === 'google'} />
             <Provider
-              label="Continue with email"
+              label="Email"
               mark="@"
               onPress={() => {
                 setError(null);
@@ -207,7 +210,6 @@ export default function SignIn() {
 
         <View style={{ flex: 1 }} />
         {step !== 'start' && <Link label="‹ Other ways to sign in" onPress={() => setStep('start')} center />}
-        <Link label={Platform.OS === 'web' ? 'Skip, keep it in this browser' : 'Skip, keep it on this phone'} onPress={notNow} center />
         <Text style={styles.fine}>We never touch your bank.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -257,6 +259,7 @@ const styles = StyleSheet.create({
   logo: { width: 76, height: 76, marginBottom: 'auto' },
   heroTitle: { fontFamily: fonts.extrabold, fontSize: 36, lineHeight: 40, letterSpacing: -1.2, color: '#fff' },
   heroSub: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22, color: colors.blueSub },
+  or: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub, textAlign: 'center', marginTop: 10 },
   provider: {
     minHeight: 56,
     borderRadius: radius.button,
@@ -272,7 +275,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.tile, borderRadius: radius.tile, padding: 16, gap: 12 },
   q: { fontFamily: fonts.extrabold, fontSize: 20, letterSpacing: -0.4, color: colors.ink },
   small: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20, color: colors.sub, marginTop: -6 },
-  error: { fontFamily: fonts.semibold, color: colors.sub, fontSize: 14, paddingHorizontal: 4 },
+  error: { fontFamily: fonts.semibold, color: colors.error, fontSize: 14, paddingHorizontal: 4 },
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { fontFamily: fonts.bold, fontSize: 15, color: colors.sub },
   fine: { fontFamily: fonts.medium, fontSize: 12, color: colors.sub, textAlign: 'center', opacity: 0.8 },

@@ -67,8 +67,15 @@ export default function EditItem() {
   );
 
   return (
-    <Sheet title="Edit" submitTitle="Save" onSubmit={save} error={error} footer={footer}>
-      <ItemForm draft={draft} onChange={setDraft} />
+    <Sheet title="Edit" submitTitle="Save" onSubmit={save} footer={footer}>
+      <ItemForm
+        draft={draft}
+        error={error}
+        onChange={(d) => {
+          setDraft(d);
+          setError(null);
+        }}
+      />
     </Sheet>
   );
 }
