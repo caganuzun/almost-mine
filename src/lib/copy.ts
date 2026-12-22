@@ -23,6 +23,10 @@ export function shiftAutoEndToast(earned: string): string {
   return `Shift done. +${earned} went to your list.`;
 }
 
+export function tipsToast(toList: string): string {
+  return `Tips saved. ${toList} of them went to your list.`;
+}
+
 export function boughtToast(itemName: string, nextName: string | undefined): string {
   return `Enjoy your ${itemName}. Next up: ${nextName ?? 'add something new'}.`;
 }

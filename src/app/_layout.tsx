@@ -66,6 +66,7 @@ export default function RootLayout() {
             <Stack.Screen name="terms" />
             <Stack.Screen name="log-skip" options={{ presentation: 'modal' }} />
             <Stack.Screen name="log-shift" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="add-tips" options={{ presentation: 'modal' }} />
             <Stack.Screen name="end-shift" options={{ presentation: 'modal' }} />
             <Stack.Screen name="start-shift" options={{ presentation: 'modal' }} />
           </Stack>
