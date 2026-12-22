@@ -128,7 +128,9 @@ describe('monthLine', () => {
   it('mentions skipped things', () => expect(monthLine({ ...base, skippedCents: 600 })).toMatch(/Skipping things sent \$6\.00/));
   it('lists skips as plus entries', () => {
     const e = historyEntries({ shifts: [], spends: [], purchases: [], skips: [{ id: 'a', label: 'Coffee', amountCents: 600, at: 5 }] });
-    expect(e).toEqual([{ kind: 'skip', key: 'skip-a', at: 5, label: 'Coffee', amountCents: 600 }]);
+    expect(e).toEqual([
+      { kind: 'skip', key: 'skip-a', removal: { type: 'removeSkip', id: 'a' }, at: 5, label: 'Coffee', amountCents: 600 },
+    ]);
     expect(monthTotals(e, 5).skippedCents).toBe(600);
   });
   it('stays upbeat with only spends', () => expect(monthLine({ ...base, spentCents: 900 })).toMatch(/Fresh month/));

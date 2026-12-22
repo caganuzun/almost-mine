@@ -40,8 +40,6 @@ export const colors = {
   night: '#0B0B0A',
   /** Dark promo card. */
   dark: '#262624',
-  /** Segmented control track. */
-  track: '#DED4CA',
 };
 
 export const fonts = {

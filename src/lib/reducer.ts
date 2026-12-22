@@ -30,6 +30,10 @@ export type Action =
   /** Erase everything and start the welcome flow again. */
   | { type: 'reset' }
   | { type: 'logSpend'; id: string; label: string; amountCents: number; now: number }
+  /** Delete a wrong entry from the history and put the money back to where it was. */
+  | { type: 'removeSpend'; id: string }
+  | { type: 'removeSkip'; id: string; now: number }
+  | { type: 'removeShift'; index: number; startedAt: number; now: number }
   | { type: 'addItem'; item: Item }
   | { type: 'updateItem'; id: string; changes: Partial<Pick<Item, 'name' | 'priceCents' | 'imageUri' | 'link' | 'details'>> }
   | { type: 'removeItem'; id: string }
@@ -56,6 +60,15 @@ export function migrate(saved: Partial<AppState>): AppState {
 /** Longest shift we accept, typed or timed. */
 export const MAX_SHIFT_MINUTES = 24 * 60;
 
+/**
+ * Take money off the list. During a shift the live earnings count too, so the pool may go below zero
+ * by up to what this shift has earned so far; ending the shift evens it out.
+ */
+function takeFromPool(state: AppState, cents: number, now: number): number {
+  const live = state.activeShift ? shiftEarnedCents(state.activeShift, now) : 0;
+  return Math.max(Math.min(state.poolCents, 0 - live), state.poolCents - cents);
+}
+
 function closeShift(state: AppState, now: number, minutes?: number): AppState {
   const s = state.activeShift;
   if (!s) return state;
@@ -70,7 +83,8 @@ function closeShift(state: AppState, now: number, minutes?: number): AppState {
   return {
     ...state,
     activeShift: null,
-    poolCents: state.poolCents + earnedCents,
+    // A shift shortened after a spend can't leave the list below zero.
+    poolCents: Math.max(0, state.poolCents + earnedCents),
     shifts: [...state.shifts, { ...rest, startedAt, endedAt, earnedCents }],
   };
 }
@@ -107,7 +121,7 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...closeShift(state, action.now, action.minutes), lastSpendLabel: null };
 
     case 'discardShift':
-      return { ...state, activeShift: null };
+      return { ...state, activeShift: null, poolCents: Math.max(0, state.poolCents) };
 
     case 'logPastShift': {
       const mins = Math.round(action.minutes);
@@ -143,12 +157,49 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'logSpend': {
       if (!(action.amountCents > 0)) return state;
       const label = action.label.trim() || 'That';
+      const poolCents = takeFromPool(state, action.amountCents, action.now);
       return {
         ...state,
         // Spending honestly lowers progress, never below zero.
-        poolCents: Math.max(0, state.poolCents - action.amountCents),
-        spends: [...state.spends, { id: action.id, label, amountCents: action.amountCents, at: action.now }],
+        poolCents,
+        spends: [
+          ...state.spends,
+          { id: action.id, label, amountCents: action.amountCents, takenCents: state.poolCents - poolCents, at: action.now },
+        ],
         lastSpendLabel: label,
+      };
+    }
+
+    case 'removeSpend': {
+      const spend = state.spends.find((s) => s.id === action.id);
+      if (!spend) return state;
+      return {
+        ...state,
+        poolCents: state.poolCents + (spend.takenCents ?? spend.amountCents),
+        spends: state.spends.filter((s) => s !== spend),
+        lastSpendLabel: null,
+      };
+    }
+
+    case 'removeSkip': {
+      const skip = state.skips.find((s) => s.id === action.id);
+      if (!skip) return state;
+      return {
+        ...state,
+        poolCents: takeFromPool(state, skip.amountCents, action.now),
+        skips: state.skips.filter((s) => s !== skip),
+        lastSpendLabel: null,
+      };
+    }
+
+    case 'removeShift': {
+      const shift = state.shifts[action.index];
+      if (!shift || shift.startedAt !== action.startedAt) return state;
+      return {
+        ...state,
+        poolCents: takeFromPool(state, shift.earnedCents, action.now),
+        shifts: state.shifts.filter((s) => s !== shift),
+        lastSpendLabel: null,
       };
     }
 
@@ -198,7 +249,7 @@ export function reducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         items: state.items.filter((i) => i.id !== action.id),
-        poolCents: Math.max(0, state.poolCents - item.priceCents),
+        poolCents: takeFromPool(state, item.priceCents, action.now),
         purchases: [...state.purchases, { item, at: action.now }],
         lastSpendLabel: null,
       };

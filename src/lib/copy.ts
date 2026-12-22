@@ -1,7 +1,11 @@
 // Voice: always optimistic, never preachy, honest about the numbers.
 // No "late", "wasted" or "over budget" wording anywhere.
 
+/** Bills are not treats, so they don't get the "looked good on you" line. */
+const NOT_A_TREAT = /\b(rent|bills?|tax(es)?|loan|insurance|doctor|dentist|medicine|pharmacy|gas|electric(ity)?|water|phone|mortgage|ride|other|that)\b/i;
+
 export function progressLine(pct: number, itemName: string, lastSpendLabel: string | null): string {
+  if (lastSpendLabel && NOT_A_TREAT.test(lastSpendLabel)) return `All taken care of. ${itemName} is still ${pct}% yours.`;
   if (lastSpendLabel) return `${lastSpendLabel} looked good on you. ${itemName} is still ${pct}% yours.`;
   if (pct >= 100) return 'Paid for. It is yours!';
   if (pct >= 85) return 'Almost yours. Like, really almost.';
@@ -34,5 +38,5 @@ export function pastShiftToast(earned: string): string {
 
 /** Shown when the timer says the shift ran very long, in case they forgot to stop it. */
 export function longShiftNote(minutes: number): string | null {
-  return minutes > 14 * 60 ? 'That was a long one. If you forgot to tap End shift, fix the time here.' : null;
+  return minutes > 14 * 60 ? 'That was a long one. If you forgot to tap Stop, fix the time here.' : null;
 }

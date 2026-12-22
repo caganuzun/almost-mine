@@ -48,6 +48,8 @@ export type Spend = {
   id: string;
   label: string;
   amountCents: number;
+  /** What really came off the list (never below zero), so deleting the spend gives back just that. */
+  takenCents?: number;
   at: number;
 };
 

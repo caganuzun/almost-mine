@@ -7,7 +7,8 @@ const HOUR_MS = 3_600_000;
  * Takes "12", "12.5", "$1,200.99" and also comma decimals from other keyboards: "12,50", "1.200,50".
  */
 export function parseDollars(input: string): number | null {
-  let clean = input.replace(/[$\s]/g, '');
+  // "$15/hr", "15 dollars" and "15 an hour" are fine too.
+  let clean = input.replace(/[$\s]/g, '').replace(/(\/|per|an)?(h|hr|hour|dollars?|usd|bucks)\.?$/i, '');
   const comma = clean.lastIndexOf(',');
   const dot = clean.lastIndexOf('.');
   if (comma > -1 && dot > -1) {
@@ -28,6 +29,11 @@ export function formatMoney(cents: number, opts: { whole?: boolean } = {}): stri
   const abs = Math.abs(cents);
   if (opts.whole && abs % 100 === 0) return `${sign}$${(abs / 100).toLocaleString('en-US')}`;
   return `${sign}$${(abs / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/** Dollars only, rounded down, for places where cents are noise. Never shows more than there is. */
+export function wholeDollars(cents: number): string {
+  return formatMoney(Math.floor(cents / 100) * 100, { whole: true });
 }
 
 /** Cents per hour that go to wants. */

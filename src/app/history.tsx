@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Drawing } from '../components/Drawing';
 import { FLOATING_BAR_SPACE, FloatingBar } from '../components/FloatingBar';
-import { Icon, type IconName, Label, PlusPill, Tile } from '../components/ui';
+import { Button, Label, PlusPill, Tile } from '../components/ui';
 import {
   dayLabel,
   formatClock,
@@ -17,12 +19,14 @@ import {
   type HistoryEntry,
 } from '../lib/history';
 import { formatMoney, shiftEarnedCents } from '../lib/money';
+import { symbolForLabel, type SymbolName } from '../lib/symbols';
 import { useAppStore, useTicker } from '../store/AppStore';
 import { colors, fonts, radius } from '../theme';
 
 /** Shifts, spends and things bought, grouped by day, with this month on top. */
 export default function History() {
-  const { state } = useAppStore();
+  const { state, dispatch } = useAppStore();
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
   const now = useTicker(!!state.activeShift);
 
@@ -53,10 +57,18 @@ export default function History() {
           <Text style={styles.monthLine}>{monthLine(month)}</Text>
         </View>
 
+        {/* For a shift the timer missed. */}
+        <Button
+          title="Add work I did before"
+          kind="secondary"
+          onPress={() => router.push('/log-shift')}
+          style={{ backgroundColor: colors.tile }}
+        />
+
         {days.length === 0 ? (
           <Tile>
             <Text style={styles.title}>Nothing here yet.</Text>
-            <Label>Start a shift and it will show up here.</Label>
+            <Label>Your work shows up here.</Label>
           </Tile>
         ) : (
           days.map((d) => (
@@ -64,65 +76,86 @@ export default function History() {
               <Text style={styles.day}>{dayLabel(d.dayStart, now)}</Text>
               <View style={styles.card}>
                 {d.entries.map((e, i) => (
-                  <Row key={e.key} entry={e} now={now} first={i === 0} />
+                  <Row
+                    key={e.key}
+                    entry={e}
+                    now={now}
+                    first={i === 0}
+                    open={openKey === e.key}
+                    onPress={() => setOpenKey(openKey === e.key ? null : e.key)}
+                    onDelete={() => {
+                      if (e.removal) dispatch({ ...e.removal, now: Date.now() });
+                      setOpenKey(null);
+                    }}
+                  />
                 ))}
               </View>
             </View>
           ))
         )}
+        {entries.some((e) => e.removal) ? <Text style={styles.hint}>Made a mistake? Tap it to delete it.</Text> : null}
       </ScrollView>
       <FloatingBar />
     </View>
   );
 }
 
-function Row({ entry: e, now, first }: { entry: HistoryEntry; now: number; first: boolean }) {
-  let icon: IconName;
-  let circle: string = colors.teal;
+type RowProps = { entry: HistoryEntry; now: number; first: boolean; open: boolean; onPress: () => void; onDelete: () => void };
+
+/** Tap a row to show its Delete button. */
+function Row({ entry: e, now, first, open, onPress, onDelete }: RowProps) {
+  let symbol: SymbolName;
   let title: string;
   let detail: string;
   let amount: string;
   let positive = false;
 
   if (e.kind === 'shift') {
-    icon = e.endedAt === null ? 'play' : 'briefcase-outline';
-    if (e.endedAt === null) circle = colors.blue;
-    title = e.endedAt === null ? 'On shift now' : 'Shift';
+    symbol = 'work';
+    title = e.endedAt === null ? 'Working now' : 'Work';
     detail = shiftDetail(e, now);
     amount = `+${formatMoney(e.earnedCents)}`;
     positive = true;
   } else if (e.kind === 'spend') {
-    icon = 'bag-handle-outline';
-    circle = '#A39C91';
+    symbol = symbolForLabel(e.label, 'spend');
     title = e.label;
     detail = formatClock(e.at);
     amount = formatMoney(e.amountCents);
   } else if (e.kind === 'skip') {
-    icon = 'hand-left-outline';
-    title = `Skipped: ${e.label}`;
+    symbol = 'save';
+    title = `Saved: ${e.label}`;
     detail = formatClock(e.at);
     amount = `+${formatMoney(e.amountCents)}`;
     positive = true;
   } else {
-    icon = 'gift-outline';
-    circle = colors.navy;
+    symbol = 'gift';
     title = e.name;
     detail = `Now yours · ${formatClock(e.at)}`;
     amount = formatMoney(e.priceCents, { whole: true });
   }
 
   return (
-    <View style={[styles.row, !first && styles.rowLine]} accessible accessibilityLabel={`${title}, ${detail}, ${amount}`}>
-      <View style={[styles.dot, { backgroundColor: circle }]}>
-        <Icon name={icon} size={22} color="#fff" />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-        <Label>{detail}</Label>
-      </View>
-      {positive ? <PlusPill>{amount}</PlusPill> : <Text style={styles.amount}>{amount}</Text>}
+    <View style={!first && styles.rowLine}>
+      <Pressable
+        disabled={!e.removal}
+        onPress={onPress}
+        style={styles.row}
+        accessible
+        accessibilityRole={e.removal ? 'button' : 'text'}
+        accessibilityLabel={`${title}, ${detail}, ${amount}`}
+      >
+        <Drawing name={symbol} size={42} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+          <Label>{detail}</Label>
+        </View>
+        {positive ? <PlusPill>{amount}</PlusPill> : <Text style={styles.amount}>{amount}</Text>}
+      </Pressable>
+      {open ? (
+        <Button title="Delete" accessibilityLabel={`Delete ${title}`} kind="secondary" onPress={onDelete} style={{ marginBottom: 12 }} />
+      ) : null}
     </View>
   );
 }
@@ -152,8 +185,8 @@ const styles = StyleSheet.create({
   monthRow: { flexDirection: 'row', gap: 12 },
   monthNum: {
     fontFamily: fonts.extrabold,
-    fontSize: 32,
-    letterSpacing: -1.2,
+    fontSize: 27,
+    letterSpacing: -1,
     color: '#fff',
   },
   monthLine: {
@@ -183,7 +216,7 @@ const styles = StyleSheet.create({
     minHeight: 68,
   },
   rowLine: { borderTopWidth: 1, borderTopColor: colors.line },
-  dot: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
+  hint: { fontFamily: fonts.medium, fontSize: 14, color: colors.sub, textAlign: 'center' },
   amount: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
 });

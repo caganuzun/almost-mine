@@ -140,7 +140,7 @@ export default function SignIn() {
         <View style={styles.hero}>
           <Image source={require('../../assets/splash-icon.png')} style={styles.logo} contentFit="contain" />
           <Text style={styles.heroTitle}>Almost Mine</Text>
-          <Text style={styles.heroSub}>Sign in to keep your list safe and see it on any {Platform.OS === 'web' ? 'device' : 'phone'}.</Text>
+          <Text style={styles.heroSub}>Work. Fill it up. Get it.</Text>
         </View>
 
         {step === 'start' && (
@@ -207,8 +207,8 @@ export default function SignIn() {
 
         <View style={{ flex: 1 }} />
         {step !== 'start' && <Link label="‹ Other ways to sign in" onPress={() => setStep('start')} center />}
-        <Link label={Platform.OS === 'web' ? 'Not now, keep it in this browser' : 'Not now, keep it on this phone'} onPress={notNow} center />
-        <Text style={styles.fine}>Almost Mine never links to your bank. Your list is only yours.</Text>
+        <Link label={Platform.OS === 'web' ? 'Skip, keep it in this browser' : 'Skip, keep it on this phone'} onPress={notNow} center />
+        <Text style={styles.fine}>We never touch your bank.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );

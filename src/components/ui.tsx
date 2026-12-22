@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 
 import { colors, fonts, lift, radius } from '../theme';
 
@@ -44,7 +44,7 @@ export function Button({ title, onPress, kind = 'primary', style, disabled, acce
         style,
       ]}
     >
-      <Text style={[ui.buttonText, primary ? { color: '#fff', fontSize: 17 } : { color: colors.blue, fontSize: 16 }]}>
+      <Text style={[ui.buttonText, primary ? { color: '#fff', fontSize: 20 } : { color: colors.blue, fontSize: 16 }]}>
         {title}
       </Text>
     </Pressable>
@@ -87,15 +87,6 @@ export function PillBar({ children, style }: { children: ReactNode; style?: View
   return <View style={[ui.pillBar, style]}>{children}</View>;
 }
 
-/** Teal avatar dot inside a pill, like a profile button. */
-export function PillAvatar({ label, onPress, letter }: { label: string; onPress: () => void; letter?: string }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={ui.pillIcon}>
-      <View style={ui.avatarDot}>{letter ? <Text style={ui.avatarText}>{letter}</Text> : null}</View>
-    </Pressable>
-  );
-}
-
 export function PillIcon({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
     <Pressable
@@ -134,38 +125,6 @@ export function PlusPill({ children }: { children: ReactNode }) {
   );
 }
 
-/** Sand track with a white thumb on the chosen option. */
-export function Segmented<T extends string | number>({
-  options,
-  value,
-  onChange,
-  format = String,
-}: {
-  options: readonly T[];
-  value: T;
-  onChange: (v: T) => void;
-  format?: (v: T) => string;
-}) {
-  return (
-    <View style={ui.segTrack} accessibilityRole="radiogroup">
-      {options.map((o) => {
-        const on = o === value;
-        return (
-          <Pressable
-            key={String(o)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(o)}
-            style={[ui.segItem, on && ui.segOn]}
-          >
-            <Text style={[ui.segText, on && { color: colors.ink, fontFamily: fonts.bold }]}>{format(o)}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 export function Field({ label, ...props }: { label: string } & TextInputProps) {
   return (
     <View style={{ gap: 6 }}>
@@ -173,6 +132,14 @@ export function Field({ label, ...props }: { label: string } & TextInputProps) {
       <TextInput placeholderTextColor="#A39C91" style={ui.input} {...props} />
     </View>
   );
+}
+
+/** Browsers draw a box around a focused input; the big bare amount fields look better without it. */
+export const noOutline = Platform.select({ web: { outlineStyle: 'none' }, default: {} }) as object;
+
+/** Width of a big amount field, so the dollar sign and the number stay centered together. */
+export function bigInputWidth(text: string, digit: number): number {
+  return Math.min(260, Math.max(2, text.length + 1) * digit);
 }
 
 export const ui = StyleSheet.create({
@@ -210,8 +177,6 @@ export const ui = StyleSheet.create({
     ...lift,
   },
   pillIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  avatarDot: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: fonts.bold, fontSize: 15, color: '#fff' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -224,10 +189,6 @@ export const ui = StyleSheet.create({
   chipText: { fontFamily: fonts.bold, fontSize: 15, color: colors.blue },
   plusPill: { backgroundColor: colors.plus, borderRadius: 8, paddingVertical: 3, paddingHorizontal: 8 },
   plusText: { fontFamily: fonts.bold, fontSize: 16, color: colors.plusText },
-  segTrack: { flexDirection: 'row', backgroundColor: colors.track, borderRadius: 999, padding: 4 },
-  segItem: { flex: 1, minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: colors.tile, ...lift, shadowOpacity: 0.06 },
-  segText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.sub },
   fieldLabel: { fontFamily: fonts.semibold, fontSize: 14, color: colors.sub },
   input: {
     fontFamily: fonts.medium,

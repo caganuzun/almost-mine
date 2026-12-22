@@ -13,9 +13,10 @@ import {
 import { planKey, planNotifications, shouldOfferNotifications } from '../lib/notify';
 import { useAppStore } from '../store/AppStore';
 import { colors, fonts } from '../theme';
+import { Drawing } from './Drawing';
 import { Button, Tile } from './ui';
 
-const OFFER_LINE = "We'll ping you the moment something is all yours, even with the app closed.";
+const OFFER_LINE = "We'll tell you when it's all yours.";
 const ON_LINE = "On. We'll tell you when something is all yours.";
 
 // Tiny shared store so the sync and the offer card agree on the permission.
@@ -94,10 +95,12 @@ export function NotifyOffer({ onShift, hasItem }: { onShift: boolean; hasItem: b
 
   return (
     <Tile style={styles.card}>
-      <Text style={styles.title}>Want a heads-up?</Text>
-      <Text style={styles.body}>{OFFER_LINE}</Text>
+      <View style={styles.ask}>
+        <Drawing name="bell" size={44} />
+        <Text style={styles.title}>{OFFER_LINE}</Text>
+      </View>
       <View style={styles.row}>
-        <Button title="Yes, tell me" onPress={yes} disabled={busy} style={{ flex: 2, minHeight: 48 }} />
+        <Button title="OK" onPress={yes} disabled={busy} style={{ flex: 2, minHeight: 48 }} />
         <Button title="Not now" kind="secondary" onPress={later} disabled={busy} style={{ flex: 1, minHeight: 48 }} />
       </View>
     </Tile>
@@ -136,7 +139,8 @@ export function NotifySettingsRow() {
 
 const styles = StyleSheet.create({
   card: { gap: 8 },
-  title: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: { flex: 1, fontFamily: fonts.bold, fontSize: 18, color: colors.ink },
   body: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.sub },
   label: { fontFamily: fonts.semibold, fontSize: 13, color: colors.sub },
   row: { flexDirection: 'row', gap: 10, marginTop: 4 },

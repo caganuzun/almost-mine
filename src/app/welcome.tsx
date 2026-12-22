@@ -1,20 +1,33 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Field, Label, ui } from '../components/ui';
-import { formatMoney } from '../lib/money';
-import { DEFAULT_SHARE, SHARE_CHOICES, checkItem, checkPay, checkShare, firstItemLine, shareLine } from '../lib/onboarding';
+import { Drawing, HowItWorks } from '../components/Drawing';
+import { FillPhoto } from '../components/FillPhoto';
+import { ShareCoins } from '../components/ShareCoins';
+import { bigInputWidth, Button, Field, noOutline } from '../components/ui';
+import { DEFAULT_SHARE, checkItem, checkPay } from '../lib/onboarding';
 import { savePhoto } from '../lib/photoStore';
 import { newId, useAppStore } from '../store/AppStore';
 import { colors, fonts, radius } from '../theme';
 
-const STEPS = 3;
+const STEPS = 4;
+const DEMO_PCTS = [10, 40, 70, 100];
 
-/** First run: hourly pay, share for wants, first item. Then home. */
+/** The whole idea without reading: a gift that fills up, over and over. */
+function Demo() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => setI((n) => (n + 1) % DEMO_PCTS.length), i === DEMO_PCTS.length - 1 ? 2600 : 1300);
+    return () => clearTimeout(t);
+  }, [i]);
+  return <FillPhoto name="Gift" pct={DEMO_PCTS[i]} height={300} />;
+}
+
+/** First run: what it does, first item, hourly pay, share for wants. Then home. */
 export default function Welcome() {
   const { state, dispatch } = useAppStore();
   const insets = useSafeAreaInsets();
@@ -22,15 +35,13 @@ export default function Welcome() {
   const [error, setError] = useState<string | null>(null);
 
   const [pay, setPay] = useState('');
-  const [share, setShare] = useState(String(state.settings.sharePct || DEFAULT_SHARE));
+  const [sharePct, setSharePct] = useState(state.settings.sharePct || DEFAULT_SHARE);
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   const [imageUri, setImageUri] = useState<string | undefined>();
+  const [skipped, setSkipped] = useState(false);
 
   const payCheck = checkPay(pay);
-  const shareCheck = checkShare(share);
-  const hourlyCents = payCheck.ok ? payCheck.value : 0;
-  const sharePct = shareCheck.ok ? shareCheck.value : DEFAULT_SHARE;
   const itemCheck = checkItem(name, price);
 
   function go(to: number) {
@@ -39,19 +50,23 @@ export default function Welcome() {
   }
 
   function next() {
-    if (step === 0) return payCheck.ok ? go(1) : setError(payCheck.error);
-    if (step === 1) return shareCheck.ok ? go(2) : setError(shareCheck.error);
-    if (!itemCheck.ok) return setError(itemCheck.error);
-    finish(true);
+    if (step === 0) return go(1);
+    if (step === 1) {
+      if (!itemCheck.ok) return setError(itemCheck.error);
+      setSkipped(false);
+      return go(2);
+    }
+    if (step === 2) return payCheck.ok ? go(3) : setError(payCheck.error);
+    finish();
   }
 
-  function finish(withItem: boolean) {
-    if (!payCheck.ok || !shareCheck.ok) return go(0);
+  function finish() {
+    if (!payCheck.ok) return go(2);
     const item =
-      withItem && itemCheck.ok
+      !skipped && itemCheck.ok
         ? { id: newId(), name: itemCheck.value.name, priceCents: itemCheck.value.priceCents, imageUri, createdAt: Date.now() }
         : null;
-    dispatch({ type: 'completeOnboarding', settings: { hourlyCents, sharePct }, item, now: Date.now() });
+    dispatch({ type: 'completeOnboarding', settings: { hourlyCents: payCheck.value, sharePct }, item, now: Date.now() });
     router.replace('/');
   }
 
@@ -83,90 +98,34 @@ export default function Welcome() {
         </View>
 
         {step === 0 && (
-          <>
-            <View style={styles.hero}>
-              <Label color={colors.blueSub}>Almost Mine</Label>
-              <Text style={styles.heroTitle}>Your shifts,{'\n'}turned into{'\n'}things you want.</Text>
-              <Text style={styles.heroSub}>Work, and watch it fill up. No bank link, just simple math.</Text>
-            </View>
-            <View style={ui.tile}>
-              <Text style={styles.q}>What do you make an hour?</Text>
-              <Field
-                label="Hourly pay ($)"
-                placeholder="18.50"
-                keyboardType="decimal-pad"
-                value={pay}
-                onChangeText={(t) => {
-                  setPay(t);
-                  setError(null);
-                }}
-                autoFocus={Platform.OS !== 'web'}
-                accessibilityLabel="Hourly pay in dollars"
-              />
-              <Label>Stays on your phone. Change it anytime.</Label>
-            </View>
-          </>
+          <View style={styles.center}>
+            <Demo />
+            <HowItWorks />
+            <Text accessibilityRole="header" style={styles.h1}>
+              Work. Fill it up. Get it.
+            </Text>
+          </View>
         )}
 
         {step === 1 && (
           <>
-            <View style={ui.tile}>
-              <Text style={styles.q}>How much goes to your wants?</Text>
-              <Label>Rent and bills come first. This is the fun part.</Label>
-              <View style={styles.chips}>
-                {SHARE_CHOICES.map((pct) => {
-                  const on = shareCheck.ok && shareCheck.value === pct;
-                  return (
-                    <Pressable
-                      key={pct}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${pct} percent`}
-                      onPress={() => {
-                        setShare(String(pct));
-                        setError(null);
-                      }}
-                      style={[styles.chip, on && styles.chipOn]}
-                    >
-                      <Text style={[styles.chipText, on && { color: '#fff' }]}>{pct}%</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <Field
-                label="Or type your own (%)"
-                keyboardType="number-pad"
-                value={share}
-                onChangeText={(t) => {
-                  setShare(t);
-                  setError(null);
-                }}
-                accessibilityLabel="Share for wants in percent"
-              />
-            </View>
-            <View style={styles.preview}>
-              <Label color={colors.blueSub}>
-                {sharePct}% of {formatMoney(hourlyCents, { whole: true })}/hr
-              </Label>
-              <Text style={styles.previewText}>{shareLine(hourlyCents, sharePct)}</Text>
-            </View>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <Text style={styles.h1}>What are you working toward?</Text>
+            <Text accessibilityRole="header" style={styles.h1}>
+              What do you want?
+            </Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Choose a photo" onPress={pickPhoto} style={styles.photo}>
               {imageUri ? (
                 <Image source={{ uri: imageUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
               ) : (
-                <Text style={styles.photoText}>+ Add a photo</Text>
+                <>
+                  <Drawing name="photo" size={96} />
+                  <Text style={styles.photoText}>Add a photo</Text>
+                </>
               )}
             </Pressable>
             <View style={styles.row}>
               <View style={{ flex: 3 }}>
                 <Field
-                  label="Name"
+                  label="What is it?"
                   placeholder="Sneakers"
                   value={name}
                   onChangeText={(t) => {
@@ -177,7 +136,7 @@ export default function Welcome() {
               </View>
               <View style={{ flex: 2 }}>
                 <Field
-                  label="Price ($)"
+                  label="How much? ($)"
                   placeholder="120"
                   keyboardType="decimal-pad"
                   value={price}
@@ -188,21 +147,57 @@ export default function Welcome() {
                 />
               </View>
             </View>
-            {itemCheck.ok && hourlyCents > 0 && (
-              <View style={styles.preview}>
-                <Text style={styles.previewText}>{firstItemLine(itemCheck.value.priceCents, hourlyCents, sharePct)}</Text>
-              </View>
-            )}
           </>
         )}
 
+        {step === 2 && (
+          <View style={styles.center}>
+            <View style={styles.pic}>
+              <Drawing name="work" size={110} />
+            </View>
+            <Text accessibilityRole="header" style={styles.h1}>
+              One hour of work pays…
+            </Text>
+            <View style={styles.payRow}>
+              <Text style={styles.payText}>$</Text>
+              <TextInput
+                accessibilityLabel="Hourly pay in dollars"
+                placeholder="18"
+                placeholderTextColor="#BDB5A9"
+                keyboardType="decimal-pad"
+                value={pay}
+                onChangeText={(t) => {
+                  setPay(t);
+                  setError(null);
+                }}
+                autoFocus={Platform.OS !== 'web'}
+                style={[styles.payText, styles.payInput, { width: bigInputWidth(pay, 46) }]}
+              />
+            </View>
+          </View>
+        )}
+
+        {step === 3 && (
+          <View style={styles.center}>
+            <View style={styles.pic}>
+              <Drawing name="save" size={110} />
+            </View>
+            <Text accessibilityRole="header" style={styles.h1}>
+              How much for fun?
+            </Text>
+            <Text style={styles.small}>Tap a coin. The rest is for rent and bills.</Text>
+            <ShareCoins pct={sharePct} onChange={setSharePct} />
+          </View>
+        )}
+
+        <View style={{ flexGrow: 1 }} />
         {error ? (
           <Text style={styles.error} accessibilityLiveRegion="polite">
             {error}
           </Text>
         ) : null}
 
-        <Button title={step === 0 ? "Let's go" : step === 1 ? 'Next' : 'Start filling it'} onPress={next} />
+        <Button title={step === 0 ? "Let's go" : step === 3 ? 'Done' : 'Next'} onPress={next} style={{ minHeight: 66 }} />
         {step === 0 && (
           <Text style={styles.legal}>
             By going on you agree to the{' '}
@@ -216,9 +211,16 @@ export default function Welcome() {
             .
           </Text>
         )}
-        {step === 2 && (
-          <Pressable accessibilityRole="button" onPress={() => finish(false)} style={styles.skip}>
-            <Text style={styles.skipText}>I will add one later</Text>
+        {step === 1 && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setSkipped(true);
+              go(2);
+            }}
+            style={styles.skip}
+          >
+            <Text style={styles.skipText}>Skip</Text>
           </Pressable>
         )}
       </ScrollView>
@@ -236,20 +238,16 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 6 },
   dot: { width: 22, height: 6, borderRadius: 3, backgroundColor: colors.line },
   dotOn: { backgroundColor: colors.blue },
-  hero: { backgroundColor: colors.blue, borderRadius: radius.photo, padding: 20, gap: 10, minHeight: 240, justifyContent: 'flex-end' },
-  heroTitle: { fontFamily: fonts.extrabold, fontSize: 34, lineHeight: 38, letterSpacing: -1.2, color: '#fff' },
-  heroSub: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, color: colors.blueSub },
-  h1: { fontFamily: fonts.extrabold, fontSize: 26, letterSpacing: -0.8, color: colors.ink, paddingHorizontal: 4 },
-  q: { fontFamily: fonts.extrabold, fontSize: 20, letterSpacing: -0.4, color: colors.ink, marginBottom: 10 },
-  chips: { flexDirection: 'row', gap: 8, marginVertical: 12 },
-  chip: { flex: 1, minHeight: 48, borderRadius: radius.input, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.blue },
-  chipText: { fontFamily: fonts.extrabold, fontSize: 16, color: colors.ink },
-  preview: { backgroundColor: colors.navy, borderRadius: radius.tile, paddingVertical: 14, paddingHorizontal: 16, gap: 4 },
-  previewText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23, color: '#fff' },
+  center: { gap: 20 },
+  pic: { alignItems: 'center', marginTop: 12 },
+  h1: { fontFamily: fonts.extrabold, fontSize: 32, lineHeight: 38, letterSpacing: -1, color: colors.ink, textAlign: 'center' },
+  small: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 23, color: colors.sub, textAlign: 'center', marginTop: -10 },
+  payRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  payText: { fontFamily: fonts.extrabold, fontSize: 72, letterSpacing: -2, color: colors.ink },
+  payInput: { ...noOutline, paddingVertical: 0, paddingHorizontal: 6 },
   row: { flexDirection: 'row', gap: 10 },
   photo: {
-    height: 200,
+    height: 230,
     borderRadius: radius.photo,
     backgroundColor: colors.tile,
     overflow: 'hidden',
@@ -259,8 +257,8 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     borderStyle: 'dashed',
   },
-  photoText: { fontFamily: fonts.bold, color: colors.blue, fontSize: 16 },
-  error: { fontFamily: fonts.semibold, color: colors.sub, fontSize: 14, paddingHorizontal: 4 },
+  photoText: { fontFamily: fonts.bold, color: colors.blue, fontSize: 18, marginTop: 6 },
+  error: { fontFamily: fonts.bold, color: colors.blue, fontSize: 16, textAlign: 'center' },
   skip: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   skipText: { fontFamily: fonts.bold, fontSize: 15, color: colors.sub },
 });

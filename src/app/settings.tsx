@@ -8,6 +8,7 @@ import { Button, ui } from '../components/ui';
 import { appVersion, openFeedback, SUPPORT_EMAIL } from '../lib/appInfo';
 import { buildExport } from '../lib/exportData';
 import { formatMoney } from '../lib/money';
+import { shareInCoins } from '../lib/onboarding';
 import { PLUS_PERIOD, PLUS_PRICE } from '../lib/plus';
 import { saveExport } from '../lib/saveExport';
 import { useAccount } from '../store/Account';
@@ -85,12 +86,13 @@ export default function Settings() {
       <Group title="Your pay">
         <Row
           first
+          symbol="coin"
           label="Hourly pay"
           value={`${formatMoney(hourlyCents)}/hr`}
           onPress={() => router.push('/pay')}
           hint="Change your hourly pay and share"
         />
-        <Row label="Share for wants" value={`${sharePct}%`} onPress={() => router.push('/pay')} />
+        <Row symbol="save" label="For your list" value={shareInCoins(sharePct)} onPress={() => router.push('/pay')} />
       </Group>
 
       {notify.permission === 'unsupported' ? null : (
@@ -100,7 +102,7 @@ export default function Settings() {
       )}
 
       <Group title="Almost Mine Plus">
-        <Row first label={'See what\u2019s in Plus'} value={`${PLUS_PRICE}/${PLUS_PERIOD}`} onPress={() => router.push('/plus')} />
+        <Row first symbol="gift" label={'See what\u2019s in Plus'} value={`${PLUS_PRICE}/${PLUS_PERIOD}`} onPress={() => router.push('/plus')} />
       </Group>
 
       <Group title="Help">
