@@ -69,6 +69,28 @@ function takeFromPool(state: AppState, cents: number, now: number): number {
   return Math.max(Math.min(state.poolCents, 0 - live), state.poolCents - cents);
 }
 
+/**
+ * A shift that ended up shorter (or was dropped) can leave the pool below zero after a mid-shift spend.
+ * The list stops at zero, so those spends took that much less, and deleting one must not give it back.
+ */
+function settle(state: AppState): AppState {
+  let missing = -state.poolCents;
+  if (missing <= 0) return state;
+  const spends = [...state.spends];
+  for (let i = spends.length - 1; i >= 0 && missing > 0; i--) {
+    const cut = Math.min(spends[i].takenCents ?? 0, missing);
+    if (cut > 0) spends[i] = { ...spends[i], takenCents: spends[i].takenCents! - cut };
+    missing -= cut;
+  }
+  return { ...state, poolCents: 0, spends };
+}
+
+/** The most the list can hold: everything earned and saved, minus what was bought. */
+function mostPossible(state: AppState): number {
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  return sum(state.shifts.map((s) => s.earnedCents)) + sum(state.skips.map((s) => s.amountCents)) - sum(state.purchases.map((p) => p.item.priceCents));
+}
+
 function closeShift(state: AppState, now: number, minutes?: number): AppState {
   const s = state.activeShift;
   if (!s) return state;
@@ -80,13 +102,12 @@ function closeShift(state: AppState, now: number, minutes?: number): AppState {
   const rest = { ...s };
   delete rest.endsAt;
   const earnedCents = shiftEarnedCents({ ...rest, startedAt }, endedAt);
-  return {
+  return settle({
     ...state,
     activeShift: null,
-    // A shift shortened after a spend can't leave the list below zero.
-    poolCents: Math.max(0, state.poolCents + earnedCents),
+    poolCents: state.poolCents + earnedCents,
     shifts: [...state.shifts, { ...rest, startedAt, endedAt, earnedCents }],
-  };
+  });
 }
 
 export function reducer(state: AppState, action: Action): AppState {
@@ -121,7 +142,7 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...closeShift(state, action.now, action.minutes), lastSpendLabel: null };
 
     case 'discardShift':
-      return { ...state, activeShift: null, poolCents: Math.max(0, state.poolCents) };
+      return settle({ ...state, activeShift: null });
 
     case 'logPastShift': {
       const mins = Math.round(action.minutes);
@@ -173,9 +194,14 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'removeSpend': {
       const spend = state.spends.find((s) => s.id === action.id);
       if (!spend) return state;
+      // Spends saved before `takenCents` existed don't say what they took, so never go past what is possible.
+      const poolCents =
+        spend.takenCents !== undefined
+          ? state.poolCents + spend.takenCents
+          : Math.max(state.poolCents, Math.min(state.poolCents + spend.amountCents, mostPossible(state)));
       return {
         ...state,
-        poolCents: state.poolCents + (spend.takenCents ?? spend.amountCents),
+        poolCents,
         spends: state.spends.filter((s) => s !== spend),
         lastSpendLabel: null,
       };

@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { mergeProductInfo, normalizeLink, type ItemDraft } from '../lib/item';
 import { canIdentifyPhotos, identifyPhoto } from '../lib/identifyPhoto';
+import { parseDollars } from '../lib/money';
 import { fetchProductInfo } from '../lib/productPage';
 import type { ItemDetails } from '../lib/types';
 import { savePhoto } from '../lib/photoStore';
@@ -14,14 +15,23 @@ import { colors, fonts, radius } from '../theme';
 import { Drawing } from './Drawing';
 import { Button, Field, Icon, ui } from './ui';
 
-type Props = { draft: ItemDraft; onChange: (d: ItemDraft) => void };
+type Props = {
+  draft: ItemDraft;
+  onChange: (d: ItemDraft) => void;
+  error?: string | null;
+  /** Leave out brand, type and notes (welcome flow). */ short?: boolean;
+};
+
+/** Stores fill in name, price and photo on phones. Browsers block that, so there the link comes last. */
+const LINK_FIRST = Platform.OS !== 'web';
 
 /** Photo, name, price and link fields. Shared by the add and edit screens. */
-export function ItemForm({ draft, onChange }: Props) {
+export function ItemForm({ draft, onChange, error, short }: Props) {
   const set = (patch: Partial<ItemDraft>) => onChange({ ...draft, ...patch });
   const setDetail = (patch: Partial<ItemDetails>) => set({ details: { ...draft.details, ...patch } });
   const { session } = useAccount();
-  const [more, setMore] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(!!draft.link);
+  const [more, setMore] = useState(!!draft.details);
   const [fetching, setFetching] = useState(false);
   const [linkNote, setLinkNote] = useState<string | null>(null);
   const [guessing, setGuessing] = useState(false);
@@ -60,8 +70,45 @@ export function ItemForm({ draft, onChange }: Props) {
     if (Object.keys(guess).length) onChange(mergeProductInfo(latest.current, guess));
   }
 
+  // The message goes under the box it is about, not at the bottom of the page.
+  const errorAt = !draft.name.trim() ? 'name' : !parseDollars(draft.price) ? 'price' : 'link';
+  const linkBlock =
+    linkOpen || (errorAt === 'link' && error) ? (
+      <>
+        <Field
+          label="Paste a link"
+          error={errorAt === 'link' ? error : null}
+          placeholder="nike.com/..."
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          value={draft.link}
+          onChangeText={(link) => set({ link })}
+        />
+        {draft.link.trim() ? (
+          <View style={styles.fillRow}>
+            <Button
+              title={fetching ? 'Looking…' : 'Fill in from link'}
+              kind="secondary"
+              onPress={fillFromLink}
+              disabled={fetching}
+              style={{ flex: 1, minHeight: 48 }}
+            />
+            {fetching ? <ActivityIndicator color={colors.blue} /> : null}
+          </View>
+        ) : null}
+        {linkNote ? <Text style={ui.label}>{linkNote}</Text> : null}
+      </>
+    ) : (
+      <Pressable accessibilityRole="button" onPress={() => setLinkOpen(true)} style={LINK_FIRST ? styles.linkBig : styles.more}>
+        {LINK_FIRST ? <Drawing name="store" size={40} /> : <Icon name="link-outline" size={20} color={colors.blue} />}
+        <Text style={styles.moreText}>{LINK_FIRST ? 'Paste a store link' : 'Add a link'}</Text>
+      </Pressable>
+    );
+
   return (
     <>
+      {LINK_FIRST ? linkBlock : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={draft.imageUri ? 'Change photo' : 'Choose a photo'}
@@ -86,38 +133,24 @@ export function ItemForm({ draft, onChange }: Props) {
           <Text style={ui.label}>Taking a look at your photo…</Text>
         </View>
       ) : null}
-      <Field label="What is it?" placeholder="Denim jacket" value={draft.name} onChangeText={(name) => set({ name })} />
+      <Field
+        label="What is it?"
+        placeholder="Denim jacket"
+        value={draft.name}
+        error={errorAt === 'name' ? error : null}
+        onChangeText={(name) => set({ name })}
+      />
       <Field
         label="How much? ($)"
         placeholder="80"
         keyboardType="decimal-pad"
         value={draft.price}
+        error={errorAt === 'price' ? error : null}
         onChangeText={(price) => set({ price })}
       />
-      {more ? (
+      {LINK_FIRST ? null : linkBlock}
+      {short ? null : more ? (
         <>
-          <Field
-            label="Paste a link"
-            placeholder="nike.com/..."
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            value={draft.link}
-            onChangeText={(link) => set({ link })}
-          />
-          {draft.link.trim() ? (
-            <View style={styles.fillRow}>
-              <Button
-                title={fetching ? 'Looking…' : 'Fill in from link'}
-                kind="secondary"
-                onPress={fillFromLink}
-                disabled={fetching}
-                style={{ flex: 1, minHeight: 48 }}
-              />
-              {fetching ? <ActivityIndicator color={colors.blue} /> : null}
-            </View>
-          ) : null}
-          {linkNote ? <Text style={ui.label}>{linkNote}</Text> : null}
           <Field label="Brand" placeholder="Levi's" value={draft.details?.brand ?? ''} onChangeText={(brand) => setDetail({ brand })} />
           <Field label="Type" placeholder="Jacket" value={draft.details?.kind ?? ''} onChangeText={(kind) => setDetail({ kind })} />
           <Field
@@ -132,13 +165,12 @@ export function ItemForm({ draft, onChange }: Props) {
             multiline
             value={draft.details?.about ?? ''}
             onChangeText={(about) => setDetail({ about })}
-            style={[ui.input, { minHeight: 72, textAlignVertical: 'top' }]}
+            style={[{ minHeight: 72, textAlignVertical: 'top' }]}
           />
         </>
       ) : (
         <Pressable accessibilityRole="button" onPress={() => setMore(true)} style={styles.more}>
-          <Icon name="link-outline" size={20} color={colors.blue} />
-          <Text style={styles.moreText}>Add a link</Text>
+          <Text style={styles.moreText}>More</Text>
         </Pressable>
       )}
       <Text style={ui.label}>
@@ -151,6 +183,15 @@ export function ItemForm({ draft, onChange }: Props) {
 const styles = StyleSheet.create({
   fillRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   more: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  linkBig: {
+    minHeight: 66,
+    borderRadius: 26,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    backgroundColor: colors.mint,
+  },
   moreText: { fontFamily: fonts.bold, fontSize: 17, color: colors.blue },
   photo: {
     height: 180,

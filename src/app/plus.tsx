@@ -20,13 +20,13 @@ export default function Plus() {
         <View style={styles.hero}>
           <Text style={styles.kicker}>Almost Mine Plus</Text>
           <Text accessibilityRole="header" style={styles.h1}>
-            Want more than one thing? Fair.
+            Want more than one?
           </Text>
           <Text style={styles.price}>
             {PLUS_PRICE}
             <Text style={styles.per}> / {PLUS_PERIOD}</Text>
           </Text>
-          <Text style={styles.small}>Cancel any time in your store settings. No hidden fees.</Text>
+          <Text style={styles.small}>Cancel any time.</Text>
         </View>
 
         {/* First thing under the price, so nobody has to scroll to get on with it. */}
@@ -35,11 +35,9 @@ export default function Plus() {
         ) : null}
 
         <List title="With Plus" items={PLUS_FEATURES} mark="✓" />
-        <List title="Free forever" items={FREE_FEATURES} mark="·" quiet />
+        {fromAdd ? null : <List title="Free forever" items={FREE_FEATURES} mark="·" quiet />}
 
-        {PLUS_ON_SALE || fromAdd ? null : (
-          <Text style={[pageStyles.note, { fontSize: 15 }]}>Plus is coming soon. Everything is free while we get it ready.</Text>
-        )}
+        {PLUS_ON_SALE || fromAdd ? null : <Text style={[pageStyles.note, { fontSize: 15 }]}>Everything is free for now.</Text>}
         {fromAdd && !PLUS_ON_SALE ? null : (
           <Button
             title={PLUS_ON_SALE ? `Get Plus for ${PLUS_PRICE}/${PLUS_PERIOD}` : 'Coming soon'}
@@ -48,10 +46,13 @@ export default function Plus() {
           />
         )}
         <Button title="Not now" kind="secondary" onPress={() => router.back()} />
-        <Text style={pageStyles.note}>
-          Payment goes through the App Store or Google Play. It renews monthly until you cancel at least 24 hours before the end of the
-          period.
-        </Text>
+        {/* Needed by the stores once Plus can be bought. */}
+        {PLUS_ON_SALE ? (
+          <Text style={pageStyles.note}>
+            Payment goes through the App Store or Google Play. It renews monthly until you cancel at least 24 hours before the end of the
+            period.
+          </Text>
+        ) : null}
       </ScrollView>
     </View>
   );

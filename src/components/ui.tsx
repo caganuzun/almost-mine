@@ -125,11 +125,16 @@ export function PlusPill({ children }: { children: ReactNode }) {
   );
 }
 
-export function Field({ label, ...props }: { label: string } & TextInputProps) {
+export function Field({ label, error, style, ...props }: { label: string; error?: string | null } & TextInputProps) {
   return (
     <View style={{ gap: 6 }}>
       <Text style={ui.fieldLabel}>{label}</Text>
-      <TextInput placeholderTextColor="#A39C91" style={ui.input} {...props} />
+      <TextInput placeholderTextColor="#A39C91" style={[ui.input, style, !!error && ui.inputError]} {...props} />
+      {error ? (
+        <Text style={ui.fieldError} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -190,6 +195,8 @@ export const ui = StyleSheet.create({
   plusPill: { backgroundColor: colors.plus, borderRadius: 8, paddingVertical: 3, paddingHorizontal: 8 },
   plusText: { fontFamily: fonts.bold, fontSize: 16, color: colors.plusText },
   fieldLabel: { fontFamily: fonts.semibold, fontSize: 14, color: colors.sub },
+  inputError: { borderColor: colors.error, borderWidth: 3 },
+  fieldError: { fontFamily: fonts.bold, fontSize: 16, color: colors.error },
   input: {
     fontFamily: fonts.medium,
     fontSize: 16,

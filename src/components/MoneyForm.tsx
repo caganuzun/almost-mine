@@ -27,7 +27,7 @@ export function MoneyForm({ title, symbol, submitTitle, onSave }: Props) {
   function save() {
     const cents = parseDollars(amount);
     if (!cents) return setError('How much was it? Tap an amount.');
-    onSave(kind === 'Other' ? other : (kind ?? ''), cents);
+    onSave(kind === 'Other' ? other.trim() || kind : (kind ?? ''), cents);
   }
 
   function changeAmount(v: string) {

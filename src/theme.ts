@@ -24,6 +24,8 @@ export const colors = {
   mint: '#C6F2EE',
   soft: '#E6DED5',
   line: '#E4DED4',
+  /** Marks the box that still needs something. */
+  error: '#B5432A',
   photoBg: '#E3DDD3',
   /** "It's all yours" highlight. */
   done: '#C6F2EE',

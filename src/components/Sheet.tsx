@@ -74,6 +74,6 @@ const styles = StyleSheet.create({
   // Pulled up beside the close button, so the sheet fits without scrolling.
   head: { alignItems: 'center', gap: 10, marginTop: -52, marginBottom: 6, marginHorizontal: 56 },
   h3: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink, textAlign: 'center' },
-  error: { fontFamily: fonts.bold, color: colors.blue, fontSize: 16, textAlign: 'center' },
+  error: { fontFamily: fonts.bold, color: colors.error, fontSize: 16, textAlign: 'center' },
   actions: { paddingHorizontal: 20, paddingTop: 12, maxWidth: 470, width: '100%', alignSelf: 'center' },
 });

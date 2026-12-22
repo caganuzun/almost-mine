@@ -60,6 +60,21 @@ describe('deleting a wrong entry', () => {
     expect(b.shifts).toEqual([]);
   });
 
+  it('does not create money when the shift behind a spend was dropped or shortened', () => {
+    const s = run([{ type: 'startShift', now: 0 }, { type: 'logSpend', id: 's', label: 'Pizza', amountCents: 500, now: 4 * HOUR }], base);
+    const dropped = run([{ type: 'discardShift' }, { type: 'removeSpend', id: 's' }], s);
+    expect(dropped.poolCents).toBe(0);
+    // One hour earns $3, all of it spent; deleting the $5 spend gives that $3 back.
+    const shortened = run([{ type: 'endShift', now: 4 * HOUR, minutes: 60 }, { type: 'removeSpend', id: 's' }], s);
+    expect(shortened.poolCents).toBe(300);
+  });
+
+  it('gives back no more than was ever there for a spend from an older version', () => {
+    const shift = { startedAt: 0, endedAt: HOUR, hourlyCents: 1500, sharePct: 20, earnedCents: 5600 };
+    const old = { ...base, shifts: [shift], spends: [{ id: 's', label: 'Rent', amountCents: 90000, at: 2 * HOUR }] };
+    expect(reducer(old, { type: 'removeSpend', id: 's' }).poolCents).toBe(5600);
+  });
+
   it('ignores entries that are not there', () => {
     expect(reducer(base, { type: 'removeSpend', id: 'x' })).toBe(base);
     expect(reducer(base, { type: 'removeSkip', id: 'x', now: 0 })).toBe(base);

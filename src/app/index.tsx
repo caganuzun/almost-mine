@@ -71,7 +71,7 @@ export default function Home() {
   if (!state.onboarded) return <Redirect href="/welcome" />;
 
   const full = !!shown && shown.pct >= 100;
-  const photoH = Math.max(210, Math.min(420, win.height - insets.top - insets.bottom - AROUND_PHOTO - (full ? 90 : 0)));
+  const photoH = Math.max(win.height < 620 ? 120 : 210, Math.min(420, win.height - insets.top - insets.bottom - AROUND_PHOTO - (full ? 90 : 0)));
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.sheet }}>
@@ -114,7 +114,7 @@ export default function Home() {
               style={({ pressed }) => pressed && { opacity: 0.92 }}
             >
               <FillPhoto itemKey={shown.id} uri={shown.imageUri} name={shown.name} pct={shown.pct} height={photoH} />
-              {today > 0 && !state.activeShift ? (
+              {today > 0 && !state.activeShift && !full ? (
                 <View style={styles.today}>
                   <PlusPill>{`+${formatMoney(today)} today`}</PlusPill>
                 </View>
