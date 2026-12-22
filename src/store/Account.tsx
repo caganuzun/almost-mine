@@ -3,8 +3,9 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState as RNAppState } from 'react-native';
 
-import { photoDirUri } from '../lib/photoStore';
-import { rebaseState } from '../lib/photos';
+import { fillPhotos, localPhotos, sameInCloud, toCloud, usedPhotos } from '../lib/cloudPhotos';
+import { removeAllPhotos, syncPhotos } from '../lib/photoBackup';
+import { storedPhotos } from '../lib/photoStore';
 import { migrate } from '../lib/reducer';
 import { supabase } from '../lib/supabase';
 import { chooseOnSignIn, type Remote } from '../lib/sync';
@@ -41,13 +42,14 @@ async function fetchRemote(userId: string): Promise<Remote> {
 async function pushState(userId: string, state: AppState, changedAt: number) {
   const { error } = await supabase
     .from('user_state')
-    .upsert({ user_id: userId, state, changed_at: changedAt, updated_at: new Date().toISOString() });
+    .upsert({ user_id: userId, state: toCloud(state), changed_at: changedAt, updated_at: new Date().toISOString() });
   if (error) throw error;
 }
 
 /**
  * Optional account. Data still lives on the phone first; when signed in it is copied to the
- * user's own row in Supabase so it comes back on a new phone. Photos stay on the phone for now.
+ * user's own row in Supabase so it comes back on a new phone. Photos follow
+ * separately, into the user's own private folder.
  */
 export function AccountProvider({ children }: { children: ReactNode }) {
   const { state, dispatch, ready: storeReady } = useAppStore();
@@ -62,10 +64,34 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const changedAt = useRef(0);
   const seen = useRef<AppState | null>(null);
   const fromCloud = useRef<AppState | null>(null);
+  const pushTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const deleting = useRef(false);
+  const photoJob = useRef<Promise<void>>(Promise.resolve());
+  const photosDone = useRef('');
   const userId = session?.user.id ?? null;
+
+  /** One photo sync at a time. Skipped when the same photos were already backed up, unless `force`. */
+  const queuePhotos = useCallback(
+    (uid: string, force = false) => {
+      photoJob.current = photoJob.current
+        .then(async () => {
+          if (deleting.current) return;
+          const now = stateRef.current;
+          const key = [uid, ...[...usedPhotos(now)].sort()].join('|');
+          if (!force && photosDone.current === key) return;
+          photosDone.current = '';
+          const ok = await syncPhotos(uid, now, (id, uri) => dispatch({ type: 'photosReady', photos: new Map([[id, uri]]) }));
+          if (ok) photosDone.current = key;
+        })
+        .catch(() => {});
+      return photoJob.current;
+    },
+    [dispatch],
+  );
 
   const sync = useCallback(
     async (uid: string) => {
+      if (deleting.current) return;
       const remote = await fetchRemote(uid);
       const lastUserId = await AsyncStorage.getItem(LAST_USER);
       const choice = chooseOnSignIn({
@@ -76,9 +102,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         userId: uid,
       });
       if (choice === 'pull' && remote) {
-        const dir = photoDirUri();
-        const loaded = migrate(remote.state);
-        const next = dir ? rebaseState(loaded, dir) : loaded;
+        // Reuse the photos this device already has; the rest are downloaded below.
+        const here = new Map([...storedPhotos(), ...localPhotos(stateRef.current)]);
+        const next = fillPhotos(toCloud(migrate(remote.state)), here);
+        clearTimeout(pushTimer.current);
+        stateRef.current = next;
         fromCloud.current = next;
         changedAt.current = remote.changedAt;
         await AsyncStorage.setItem(CHANGED_AT, String(remote.changedAt));
@@ -87,8 +115,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         await pushState(uid, stateRef.current, changedAt.current || Date.now());
       }
       await AsyncStorage.setItem(LAST_USER, uid);
+      queuePhotos(uid, true);
     },
-    [dispatch],
+    [dispatch, queuePhotos],
   );
 
   // Load the saved session and flags once the local data is in.
@@ -116,18 +145,29 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   // Every local change gets a time stamp; while signed in it is uploaded a moment later.
   useEffect(() => {
     if (!ready || seen.current === state) return;
+    const before = seen.current;
     seen.current = state;
     if (fromCloud.current === state) {
       fromCloud.current = null;
       return;
     }
+    // A downloaded photo is not something the user changed.
+    if (before && sameInCloud(before, state)) return;
     changedAt.current = Date.now();
     AsyncStorage.setItem(CHANGED_AT, String(changedAt.current)).catch(() => {});
     if (!userId) return;
     const at = changedAt.current;
-    const t = setTimeout(() => pushState(userId, state, at).catch(() => {}), 1500);
-    return () => clearTimeout(t);
-  }, [state, ready, userId]);
+    clearTimeout(pushTimer.current);
+    pushTimer.current = setTimeout(() => {
+      if (deleting.current) return;
+      pushState(userId, state, at)
+        .then(() => queuePhotos(userId))
+        .catch(() => {});
+    }, 1500);
+  }, [state, ready, userId, queuePhotos]);
+
+  // Signing out or switching accounts drops an upload that was still waiting.
+  useEffect(() => () => clearTimeout(pushTimer.current), [userId]);
 
   // Coming back to the app: pick up changes made on another phone.
   useEffect(() => {
@@ -152,19 +192,37 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       await sync(s.user.id).catch(() => {});
     },
     signOut: async () => {
-      if (userId) await pushState(userId, stateRef.current, changedAt.current || Date.now()).catch(() => {});
+      if (userId) {
+        await pushState(userId, stateRef.current, changedAt.current || Date.now()).catch(() => {});
+        // Finish the photos too, but don't keep someone waiting on a slow connection.
+        await Promise.race([queuePhotos(userId), new Promise((r) => setTimeout(r, 10_000))]);
+      }
       await supabase.auth.signOut();
       setSession(null);
       setSkipped(false);
       await AsyncStorage.removeItem(SKIPPED);
     },
     deleteAccount: async () => {
-      const { error } = await supabase.rpc('delete_my_account');
-      if (error) throw error;
+      if (!userId) return;
+      // Nothing may be uploaded from here on. The server refuses to delete an account that still has photos.
+      deleting.current = true;
+      try {
+        await photoJob.current;
+        await removeAllPhotos(userId);
+        const { error } = await supabase.rpc('delete_my_account');
+        if (error) throw error;
+      } catch (e) {
+        deleting.current = false;
+        photosDone.current = '';
+        queuePhotos(userId, true);
+        throw e;
+      }
       await supabase.auth.signOut({ scope: 'local' });
       await AsyncStorage.multiRemove([SKIPPED, LAST_USER]);
       setSession(null);
       setSkipped(false);
+      photosDone.current = '';
+      deleting.current = false;
     },
   };
 

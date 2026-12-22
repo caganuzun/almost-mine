@@ -11,7 +11,7 @@ function plainItem(it: Item) {
     price: dollars(it.priceCents),
     link: it.link ?? null,
     details: it.details ?? null,
-    hasPhoto: !!it.imageUri,
+    hasPhoto: !!(it.imageUri || it.cloudPhoto),
     added: new Date(it.createdAt).toISOString(),
   };
 }

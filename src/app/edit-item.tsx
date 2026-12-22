@@ -30,7 +30,9 @@ export default function EditItem() {
   function save() {
     const v = validateItemDraft(draft!);
     if (!v.ok) return setError(v.error);
-    dispatch({ type: 'updateItem', id: item!.id, changes: v.fields });
+    // A backed-up photo may have arrived while this form was open.
+    const imageUri = v.fields.imageUri ?? item!.imageUri;
+    dispatch({ type: 'updateItem', id: item!.id, changes: { ...v.fields, imageUri } });
     router.back();
   }
 

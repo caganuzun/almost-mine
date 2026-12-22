@@ -73,7 +73,7 @@ export default function Settings() {
       {confirmDelete ? (
         <View style={[ui.tile, { gap: 10 }]}>
           <Text style={[ui.label, { fontSize: 15 }]}>
-            This deletes your account and its backup. This phone keeps its own copy until you erase it.
+            This deletes your account and its backup, photos included. This phone keeps its own copy until you erase it.
           </Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button title="Delete account" onPress={deleteAccount} style={{ flex: 1, backgroundColor: colors.sub }} />

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Field, Label, ui } from '../components/ui';
 import { formatMoney } from '../lib/money';
 import { DEFAULT_SHARE, SHARE_CHOICES, checkItem, checkPay, checkShare, firstItemLine, shareLine } from '../lib/onboarding';
+import { savePhoto } from '../lib/photoStore';
 import { newId, useAppStore } from '../store/AppStore';
 import { colors, fonts, radius } from '../theme';
 
@@ -56,7 +57,7 @@ export default function Welcome() {
 
   async function pickPhoto() {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (!res.canceled && res.assets[0]) setImageUri(res.assets[0].uri);
+    if (!res.canceled && res.assets[0]) setImageUri(await savePhoto(res.assets[0].uri, newId()));
   }
 
   return (

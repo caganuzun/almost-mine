@@ -18,11 +18,11 @@ export const PRIVACY: Section[] = [
   },
   {
     title: 'Your account',
-    body: 'Signing in is optional. If you sign in with Apple, Google or an email link, we keep your email address and a backup copy of the data above (without photos) with our hosting provider, Supabase, in the United States. Only you can read it. If you use Sign in with Apple and hide your email, we only see Apple\u2019s relay address.',
+    body: 'Signing in is optional. If you sign in with Apple, Google or an email link, we keep your email address and a backup copy of the data above, including your item photos, with our hosting provider, Supabase, in the United States. It is private to your account: other users can\u2019t see it. If you use Sign in with Apple and hide your email, we only see Apple\u2019s relay address.',
   },
   {
     title: 'Photos',
-    body: 'When you pick a photo, the app copies it into its own folder so it keeps working if you delete the original. If the app guesses what\u2019s in the photo, it does that on your phone with the system\u2019s built-in tools. Photos are not uploaded, even when you sign in.',
+    body: 'When you pick a photo, the app copies it into its own folder so it keeps working if you delete the original. If the app guesses what\u2019s in the photo, it does that on your phone with the system\u2019s built-in tools. Without an account, photos are not uploaded. If you sign in, a smaller copy of each photo on your list or in your history is backed up to your private folder, so it can come back on another device. When you remove an item or change its photo, the old copy is removed from the backup the next time the app syncs.',
   },
   {
     title: 'Product links',
@@ -38,7 +38,7 @@ export const PRIVACY: Section[] = [
   },
   {
     title: 'Your choices',
-    body: 'You can download a copy of your data or erase all of it at any time in Settings. Deleting the app deletes its data from your phone. If you signed in, Delete account in Settings removes your account and its backup for good.',
+    body: 'You can download a copy of your data or erase all of it at any time in Settings. Deleting the app deletes its data from your phone. If you signed in, Delete account in Settings removes your account and its backup, photos included, for good.',
   },
   {
     title: 'Children',
@@ -108,6 +108,6 @@ export const FAQ: Section[] = [
   },
   {
     title: 'Is my data backed up?',
-    body: 'If you sign in, yes: your list, pay and history are backed up to your account and come back when you sign in on a new phone. Photos stay on the phone for now. Without an account, everything is on this phone only; use Download my data in Settings to save a copy.',
+    body: 'If you sign in, yes: your list, photos, pay and history are backed up to your account and come back when you sign in on a new phone. Without an account, everything is on this phone only; use Download my data in Settings to save a copy.',
   },
 ];

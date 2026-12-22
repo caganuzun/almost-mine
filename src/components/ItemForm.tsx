@@ -8,6 +8,7 @@ import { canIdentifyPhotos, identifyPhoto } from '../lib/identifyPhoto';
 import { fetchProductInfo } from '../lib/productPage';
 import type { ItemDetails } from '../lib/types';
 import { savePhoto } from '../lib/photoStore';
+import { useAccount } from '../store/Account';
 import { newId } from '../store/AppStore';
 import { colors, fonts, radius } from '../theme';
 import { Button, Field, ui } from './ui';
@@ -18,6 +19,7 @@ type Props = { draft: ItemDraft; onChange: (d: ItemDraft) => void };
 export function ItemForm({ draft, onChange }: Props) {
   const set = (patch: Partial<ItemDraft>) => onChange({ ...draft, ...patch });
   const setDetail = (patch: Partial<ItemDetails>) => set({ details: { ...draft.details, ...patch } });
+  const { session } = useAccount();
   const [fetching, setFetching] = useState(false);
   const [linkNote, setLinkNote] = useState<string | null>(null);
   const [guessing, setGuessing] = useState(false);
@@ -121,7 +123,9 @@ export function ItemForm({ draft, onChange }: Props) {
         onChangeText={(about) => setDetail({ about })}
         style={[ui.input, { minHeight: 72, textAlignVertical: 'top' }]}
       />
-      <Text style={ui.label}>Photos stay on your phone.</Text>
+      <Text style={ui.label}>
+        {session ? 'Photos are backed up to your account. Other users can\u2019t see them.' : 'Photos stay on this device.'}
+      </Text>
     </>
   );
 }

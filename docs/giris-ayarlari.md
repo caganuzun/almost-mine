@@ -7,7 +7,9 @@ Tablo ve kurallar `supabase/migrations/` içinde. Her kullanıcı sadece kendi s
 - İlk açılışta giriş ekranı gelir: Apple (iPhone), Google, e-posta bağlantısı. "Not now" ile hesapsız devam edilir.
 - Veri önce telefonda durur. Girişliyken her değişiklik 1,5 sn sonra buluta yazılır, uygulama öne gelince buluttan kontrol edilir.
 - Giriş anında: bulut boşsa telefon yüklenir; telefon boşsa ya da başka hesaba aitse bulut alınır; ikisi de doluysa en son değişen kazanır.
-- Fotoğraflar şimdilik sadece telefonda; yeni telefona liste gelir, fotoğraflar gelmez.
+- Fotoğraflar `item-photos` adlı özel Storage kovasında, `<kullanıcı id>/<fotoğraf id>` olarak durur (en uzun kenar 1080 px, WebP). Buluttaki listede yalnız fotoğrafın id'si (`cloudPhoto`) yazar. Yeni cihaz eksikleri indirir, kullanılmayanlar sonraki eşitlemede silinir. Mantık: `src/lib/cloudPhotos.ts`, `src/lib/photoBackup.ts`.
+- Sınırlar: dosya başına 2 MB, kişi başına 300 fotoğraf (ücretsiz katman toplam 1 GB).
+- Hesap silinirken önce fotoğraflar silinir; fotoğraf kaldıysa sunucu hesabı silmeyi reddeder.
 - Ayarlar > Account: çıkış ve hesap silme (App Store kuralı).
 
 ## Supabase panelinde yapılacaklar (bir kez)
