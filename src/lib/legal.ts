@@ -1,9 +1,11 @@
 // In-app copies of the privacy policy, terms and help. Plain data so tests can check them
 // and the store listing can link to the same words later.
 
+import { SUPPORT_EMAIL } from './appInfo';
+
 export type Section = { title: string; body: string };
 
-export const LEGAL_UPDATED = 'December 20, 2026';
+export const LEGAL_UPDATED = 'December 23, 2026';
 
 export const PRIVACY: Section[] = [
   {
@@ -45,6 +47,10 @@ export const PRIVACY: Section[] = [
   {
     title: 'Changes',
     body: 'If this policy changes, the app will show the new version here with a new date.',
+  },
+  {
+    title: 'Contact',
+    body: `Questions about your data? Write to ${SUPPORT_EMAIL}.`,
   },
 ];
 

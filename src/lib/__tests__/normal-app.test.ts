@@ -1,4 +1,4 @@
-import { feedbackMailto } from '../appInfo';
+import { feedbackMailto, SUPPORT_EMAIL } from '../appInfo';
 import { buildExport } from '../exportData';
 import { FAQ, PRIVACY, TERMS } from '../legal';
 import { FREE_FEATURES, PLUS_FEATURES, PLUS_ON_SALE, PLUS_PRICE } from '../plus';
@@ -68,6 +68,7 @@ describe('legal and help copy', () => {
   it('says the data stays on the phone and that we are not a bank', () => {
     expect(PRIVACY.map((s) => s.body).join(' ')).toMatch(/on your phone/);
     expect(TERMS.map((s) => s.body).join(' ')).toMatch(/not a bank/);
+    expect(PRIVACY.map((s) => s.body).join(' ')).toContain(SUPPORT_EMAIL);
   });
 });
 
