@@ -13,6 +13,7 @@ import { useAccount } from '../store/Account';
 import { newId } from '../store/AppStore';
 import { colors, fonts, radius } from '../theme';
 import { Drawing } from './Drawing';
+import { PhotoBusy } from './PhotoBusy';
 import { Button, Field, Icon, ui } from './ui';
 
 type Props = {
@@ -35,6 +36,7 @@ export function ItemForm({ draft, onChange, error, short }: Props) {
   const [fetching, setFetching] = useState(false);
   const [linkNote, setLinkNote] = useState<string | null>(null);
   const [guessing, setGuessing] = useState(false);
+  const [savingPhoto, setSavingPhoto] = useState(false);
   // Latest draft, so an answer that arrives later never undoes what the user typed meanwhile.
   const latest = useRef(draft);
   useEffect(() => {
@@ -58,7 +60,9 @@ export function ItemForm({ draft, onChange, error, short }: Props) {
     if (res.canceled || !res.assets[0]) return;
     // Keep our own copy (new name each time) so it survives the picker's cache being cleared.
     // Replaced or removed photos are deleted by the store; unsaved picks are swept on next launch.
+    setSavingPhoto(true);
     const imageUri = await savePhoto(res.assets[0].uri, newId());
+    setSavingPhoto(false);
     const withPhoto = { ...latest.current, imageUri };
     latest.current = withPhoto;
     onChange(withPhoto);
@@ -127,6 +131,7 @@ export function ItemForm({ draft, onChange, error, short }: Props) {
           </>
         )}
       </Pressable>
+      <PhotoBusy visible={savingPhoto} />
       {guessing ? (
         <View style={styles.fillRow}>
           <ActivityIndicator color={colors.blue} />
