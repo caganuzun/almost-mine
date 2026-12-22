@@ -1,18 +1,18 @@
-// "Price tag" look: shelf-tag yellow pages, white paper, bottle green ink and a red stamp.
+// "Price tag" look: fresh money green pages, white paper, bottle green ink, gold for money coming in.
 // Condensed sign lettering for headings and numbers. Small corners, no shadows, no gradients.
 // Older token names (blue, navy, soft...) are kept so every screen picks up the look.
 export const colors = {
-  /** Shelf-tag yellow behind the main screens. */
-  bg: '#FFC833',
+  /** Money green behind the main screens. */
+  bg: '#3DD68C',
   /** White paper for the pages that slide up. */
   sheet: '#FFFFFF',
-  /** White cards and rows on yellow. */
+  /** White cards and rows on green. */
   tile: '#FFFFFF',
   /** Quiet box on white paper. */
   card: '#F1F3EE',
   ink: '#10231F',
-  /** Secondary text; readable on white and on yellow. */
-  sub: '#4A554F',
+  /** Secondary text; readable on white and on green. */
+  sub: '#34453E',
   /** Main accent: bottle green ink. */
   blue: '#003B37',
   /** Text on green. */
@@ -20,20 +20,22 @@ export const colors = {
   navy: '#003B37',
   teal: '#003B37',
   /** Chosen option. */
-  mint: '#FFC833',
-  soft: '#FFE39A',
+  mint: '#3DD68C',
+  soft: '#B9F2D3',
   line: '#D9DDD5',
-  /** The red stamp and the running clock. */
+  /** Gold: money you can take. */
+  gold: '#FFC52E',
+  /** The PAID stamp. */
   stamp: '#D93A20',
   /** Marks the box that still needs something. */
   error: '#C2311A',
   photoBg: '#E4E7E0',
-  done: '#FFC833',
-  live: '#FFC833',
+  done: '#FFC52E',
+  live: '#FFC52E',
   /** Positive money. */
   plus: '#003B37',
   plusText: '#FFFFFF',
-  mintStrong: '#FFC833',
+  mintStrong: '#FFC52E',
   /** Thumbnails of things without a photo. */
   tints: ['#FFFFFF'],
   night: '#0B0B0A',

@@ -2,12 +2,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { colors } from '../theme';
 
-/** Ten holes, one per 10%, punched out like a card. `page` is the color seen through a hole. */
-export function PunchRow({ pct, page = colors.bg }: { pct: number; page?: string }) {
+/** Ten holes, one per 10%, punched out like a card. Punched ones show gold, like coins collected. */
+export function PunchRow({ pct }: { pct: number }) {
   return (
     <View style={styles.row} accessible={false}>
       {Array.from({ length: 10 }, (_, i) => (
-        <View key={i} style={[styles.hole, pct >= (i + 1) * 10 && { backgroundColor: page, borderColor: colors.blue }]} />
+        <View key={i} style={[styles.hole, pct >= (i + 1) * 10 && { backgroundColor: colors.gold, borderColor: colors.blue }]} />
       ))}
     </View>
   );

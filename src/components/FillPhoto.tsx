@@ -14,7 +14,7 @@ type Props = {
   pct: number;
   /** Stable id of the item, so a new item taking the spot does not animate or celebrate. Defaults to name. */
   itemKey?: string;
-  /** Color of the page behind it, seen through the cut corners and the hole. Defaults to yellow. */
+  /** Color of the page behind it, seen through the cut corners and the hole. Defaults to the page green. */
   page?: string;
   /** Photo height; defaults to 300. */
   height?: number;

@@ -143,7 +143,7 @@ export default function Home() {
                 onPress={bought}
                 style={({ pressed }) => [styles.work, styles.got, pressed && { opacity: 0.85 }]}
               >
-                <Text style={styles.workText}>I got it!</Text>
+                <Text style={[styles.workText, { color: colors.blue }]}>I got it!</Text>
               </Pressable>
             ) : null}
             {full ? <ShareCardButton item={shown} settings={state.settings} /> : null}
@@ -162,10 +162,10 @@ export default function Home() {
           accessibilityRole="button"
           accessibilityLabel={state.activeShift ? `Clock out. ${formatMoney(live)} so far` : 'Clock in'}
           onPress={toggleShift}
-          style={({ pressed }) => [styles.work, !!state.activeShift && { backgroundColor: colors.stamp }, pressed && { opacity: 0.85 }]}
+          style={({ pressed }) => [styles.work, !!state.activeShift && { backgroundColor: colors.tile }, pressed && { opacity: 0.85 }]}
         >
-          <Icon name={state.activeShift ? 'stop' : 'play'} size={32} color="#fff" />
-          <Text style={styles.workText}>{state.activeShift ? 'Clock out' : 'Clock in'}</Text>
+          <Icon name={state.activeShift ? 'stop' : 'play'} size={32} color={state.activeShift ? colors.stamp : '#fff'} />
+          <Text style={[styles.workText, !!state.activeShift && { color: colors.blue }]}>{state.activeShift ? 'Clock out' : 'Clock in'}</Text>
           {state.activeShift ? (
             <View style={styles.live}>
               <Text style={styles.liveText}>+{formatMoney(live)}</Text>
@@ -237,11 +237,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
   },
-  got: { backgroundColor: colors.stamp },
+  got: { backgroundColor: colors.gold },
   workText: { fontFamily: fonts.display, fontSize: 40, lineHeight: 46, color: '#fff' },
   live: { marginLeft: 'auto', alignItems: 'flex-end' },
-  liveText: { fontFamily: fonts.display, fontSize: 36, lineHeight: 38, color: '#fff', fontVariant: ['tabular-nums'] },
-  clock: { fontFamily: fonts.semibold, fontSize: 15, color: '#fff', fontVariant: ['tabular-nums'] },
+  liveText: { fontFamily: fonts.display, fontSize: 36, lineHeight: 38, color: colors.blue, fontVariant: ['tabular-nums'] },
+  clock: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub, fontVariant: ['tabular-nums'] },
   pair: { flexDirection: 'row', gap: 12 },
   picture: {
     flex: 1,

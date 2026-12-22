@@ -1,14 +1,14 @@
 // Draws the app's own symbols (no emoji, no stock icon set) and renders them to PNG with headless Chromium.
-// One look for all: flat cut-out shapes in four inks, no outlines. Dark green or red carries the shape,
-// so every drawing reads on both the yellow page and white paper.
+// One look for all: flat cut-out shapes in four inks, no outlines. Dark green, orange or gold carries the shape,
+// so every drawing reads on both the green page and white paper.
 // Run from the repo root: NODE_PATH=$(npm root -g) node scripts/symbols/make-symbols.js   (needs `playwright`)
 const path = require('path');
 const { chromium } = require('playwright');
 
 const INK = '#003B37';
-const RED = '#E8432A';
+const RED = '#FF6B3D';
 const YELLOW = '#FFB81C';
-const PALE = '#A9DCC9';
+const PALE = '#D3F5E3';
 const WHITE = '#FFFFFF';
 
 const OUT = path.join(process.cwd(), 'assets', 'symbols');
@@ -25,14 +25,14 @@ const coin = (x, y, r) => {
 // Each drawing lives in a 96x96 box.
 const symbols = {
   // Work: a clock with the worked hours cut out of it.
-  work: `<circle cx="48" cy="48" r="40" fill="${INK}"/><path d="M48 48V14A34 34 0 0 1 77.4 65Z" fill="${RED}"/>${line('M48 24V48L64 57', WHITE, 7)}`,
+  work: `<circle cx="48" cy="48" r="40" fill="${INK}"/><path d="M48 48V14A34 34 0 0 1 77.4 65Z" fill="${YELLOW}"/>${line('M48 24V48L64 57', WHITE, 7)}`,
   coin: coin(48, 48, 40),
   // Spent: a shopping bag with a coin going in.
   spend: `${coin(48, 23, 19)}<path d="M16 38H80L86 84Q86.5 90 80 90H16Q9.5 90 10 84Z" fill="${RED}"/>${line('M34 50Q34 64 48 64Q62 64 62 50', WHITE, 6)}`,
   // Saved: a jar with coins, one dropping in.
   save: `${coin(48, 17, 14)}<rect x="22" y="35" width="52" height="11" rx="3" fill="${INK}"/><path d="M26 48H70Q82 54 82 64V80Q82 91 71 91H25Q14 91 14 80V64Q14 54 26 48Z" fill="${PALE}"/><path d="M14 68H82V80Q82 91 71 91H25Q14 91 14 80Z" fill="${INK}"/><circle cx="34" cy="79" r="6" fill="${YELLOW}"/><circle cx="54" cy="79" r="6" fill="${YELLOW}"/>`,
   // The thing you want: a wrapped box.
-  gift: `<rect x="13" y="48" width="70" height="42" fill="${RED}"/><rect x="7" y="29" width="82" height="19" fill="${RED}"/><path d="M7 48H89V52H7Z" fill="${INK}" opacity=".25"/><rect x="39" y="29" width="18" height="61" fill="${INK}"/><path d="M48 30Q18 30 22 14Q28 2 48 30Q68 2 74 14Q78 30 48 30Z" fill="${INK}"/>`,
+  gift: `<rect x="13" y="48" width="70" height="42" fill="${YELLOW}"/><rect x="7" y="29" width="82" height="19" fill="${YELLOW}"/><path d="M7 48H89V52H7Z" fill="${INK}" opacity=".25"/><rect x="39" y="29" width="18" height="61" fill="${INK}"/><path d="M48 30Q18 30 22 14Q28 2 48 30Q68 2 74 14Q78 30 48 30Z" fill="${INK}"/>`,
   photo: `<path d="M32 18H64L70 29H82Q90 29 90 37V74Q90 82 82 82H14Q6 82 6 74V37Q6 29 14 29H26Z" fill="${INK}"/><circle cx="48" cy="54" r="19" fill="${WHITE}"/><circle cx="48" cy="54" r="11" fill="${RED}"/><circle cx="78" cy="40" r="4" fill="${YELLOW}"/>`,
   food: `<path d="M8 44Q8 12 48 12Q88 12 88 44Z" fill="${YELLOW}"/><path d="M6 48H90L82 60L72 51L62 60L52 51L42 60L32 51L22 60L12 52Z" fill="${PALE}"/><rect x="8" y="59" width="80" height="12" rx="6" fill="${INK}"/><path d="M8 74H88Q88 88 74 88H22Q8 88 8 74Z" fill="${YELLOW}"/><path d="M8 44Q8 12 48 12Q88 12 88 44Z" fill="none"/><path d="M30 27L36 24M48 22H55M64 30L70 33" stroke="${WHITE}" stroke-width="5" stroke-linecap="round"/>`,
   coffee: `<path d="M22 32H74L67 91H29Z" fill="${RED}"/><path d="M25 48H71L69 69H27Z" fill="${WHITE}"/><path d="M27 14H69L77 31H19Z" fill="${INK}"/><circle cx="48" cy="58.5" r="6" fill="${INK}"/>`,
