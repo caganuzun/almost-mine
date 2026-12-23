@@ -7,11 +7,11 @@ const NOT_A_TREAT = /\b(rent|bills?|tax(es)?|loan|insurance|doctor|dentist|medic
 export function progressLine(pct: number, itemName: string, lastSpendLabel: string | null): string {
   if (lastSpendLabel && NOT_A_TREAT.test(lastSpendLabel)) return `All taken care of. ${itemName} is still ${pct}% yours.`;
   if (lastSpendLabel) return `${lastSpendLabel} looked good on you. ${itemName} is still ${pct}% yours.`;
-  if (pct >= 100) return 'Paid for. It is yours!';
-  if (pct >= 85) return 'Almost yours. Like, really almost.';
-  if (pct >= 50) return 'So close. Start clearing a spot.';
-  if (pct >= 20) return 'It is starting to look like yours.';
-  return 'Every shift brings it closer.';
+  if (pct >= 100) return 'Paid off. Go get it.';
+  if (pct >= 85) return 'Your boss is basically done paying.';
+  if (pct > 50) return 'More yours than the store\u2019s now.';
+  if (pct >= 20) return 'Your boss is chipping in.';
+  return 'Every hour, a little more of it is yours.';
 }
 
 export function shiftEndToast(earned: string): string {
@@ -21,6 +21,10 @@ export function shiftEndToast(earned: string): string {
 /** When a planned shift stops by itself. */
 export function shiftAutoEndToast(earned: string): string {
   return `Shift done. +${earned} went to your list.`;
+}
+
+export function tipsToast(toList: string): string {
+  return `Tips saved. ${toList} of them went to your list.`;
 }
 
 export function boughtToast(itemName: string, nextName: string | undefined): string {
@@ -38,5 +42,5 @@ export function pastShiftToast(earned: string): string {
 
 /** Shown when the timer says the shift ran very long, in case they forgot to stop it. */
 export function longShiftNote(minutes: number): string | null {
-  return minutes > 14 * 60 ? 'That was a long one. If you forgot to tap Stop, fix the time here.' : null;
+  return minutes > 14 * 60 ? 'That was a long one. If you forgot to tap Clock out, fix the time here.' : null;
 }

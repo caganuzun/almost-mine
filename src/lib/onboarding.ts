@@ -9,15 +9,14 @@ export type Check<T> = { ok: true; value: T } | { ok: false; error: string };
 export function checkPay(input: string): Check<number> {
   const cents = parseDollars(input);
   if (!cents) return { ok: false, error: 'Type your hourly pay, like 18.50.' };
-  if (cents > 100_000) return { ok: false, error: 'That is a lot per hour. Double check it?' };
+  if (cents > 100_000) {
+    // A month's or a year's pay. Do the math for them (52 weeks of 40 hours).
+    const monthly = cents <= 2_000_000;
+    const hourly = Math.round((monthly ? cents * 12 : cents) / 2080);
+    if (hourly > 100_000) return { ok: false, error: 'That is a lot for one hour. Check it once more?' };
+    return { ok: false, error: `Is that for a ${monthly ? 'month' : 'year'}? Then one hour is about ${formatMoney(hourly)}. Type that.` };
+  }
   return { ok: true, value: cents };
-}
-
-export function checkItem(name: string, price: string): Check<{ name: string; priceCents: number }> {
-  if (!name.trim()) return { ok: false, error: 'Give it a name.' };
-  const priceCents = parseDollars(price);
-  if (!priceCents) return { ok: false, error: 'Add a price, like 80.' };
-  return { ok: true, value: { name: name.trim(), priceCents } };
 }
 
 /** How many of the ten coins light up for a share. A small share still lights one. */

@@ -1,26 +1,18 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Wordmark } from '../components/Wordmark';
 import { Button, Field } from '../components/ui';
 import { supabase } from '../lib/supabase';
 import { authErrorText, looksLikeEmail } from '../lib/sync';
 import { useAccount } from '../store/Account';
-import { colors, fonts, radius } from '../theme';
+import { themed, useColors } from '../store/Theme';
+import { fonts, radius } from '../theme';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -28,6 +20,8 @@ type Step = 'start' | 'email' | 'sent';
 
 /** The front door: Apple, Google or an email link. "Not now" keeps everything on this phone. */
 export default function SignIn() {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { afterSignIn, skip } = useAccount();
   const [step, setStep] = useState<Step>('start');
@@ -38,7 +32,10 @@ export default function SignIn() {
   const [appleOk, setAppleOk] = useState(false);
 
   useEffect(() => {
-    if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleOk).catch(() => {});
+    if (Platform.OS === 'ios')
+      AppleAuthentication.isAvailableAsync()
+        .then(setAppleOk)
+        .catch(() => {});
   }, []);
 
   async function done(run: () => Promise<import('@supabase/supabase-js').Session | null>, kind: 'apple' | 'google' | 'email') {
@@ -61,10 +58,7 @@ export default function SignIn() {
     done(async () => {
       try {
         const cred = await AppleAuthentication.signInAsync({
-          requestedScopes: [
-            AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-            AppleAuthentication.AppleAuthenticationScope.EMAIL,
-          ],
+          requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
         });
         if (!cred.identityToken) throw new Error('no token');
         const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken });
@@ -138,13 +132,16 @@ export default function SignIn() {
         contentContainerStyle={[styles.app, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}
       >
         <View style={styles.hero}>
-          <Image source={require('../../assets/splash-icon.png')} style={styles.logo} contentFit="contain" />
-          <Text style={styles.heroTitle}>Almost Mine</Text>
-          <Text style={styles.heroSub}>Work. Fill it up. Get it.</Text>
+          <Wordmark />
+          <Text style={styles.heroSub}>The stuff you want, one shift at a time.</Text>
         </View>
 
+        {step === 'start' && <View style={{ flex: 1 }} />}
         {step === 'start' && (
           <View style={{ gap: 10 }}>
+            {/* The big one needs no account, so nobody gets stuck at the door. */}
+            <Button title="Start" accessibilityLabel="Start without an account" onPress={notNow} style={{ minHeight: 62 }} />
+            <Text style={styles.or}>or keep it safe with</Text>
             {Platform.OS === 'ios' && appleOk ? (
               <AppleAuthentication.AppleAuthenticationButton
                 buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
@@ -154,11 +151,11 @@ export default function SignIn() {
                 onPress={apple}
               />
             ) : Platform.OS === 'ios' ? (
-              <Provider label="Continue with Apple" mark="" dark onPress={apple} busy={busy === 'apple'} />
+              <Provider label="Apple" mark="" dark onPress={apple} busy={busy === 'apple'} />
             ) : null}
-            <Provider label="Continue with Google" mark="G" onPress={google} busy={busy === 'google'} />
+            <Provider label="Google" mark="G" onPress={google} busy={busy === 'google'} />
             <Provider
-              label="Continue with email"
+              label="Email"
               mark="@"
               onPress={() => {
                 setError(null);
@@ -192,8 +189,7 @@ export default function SignIn() {
           <View style={styles.card}>
             <Text style={styles.q}>Check your inbox</Text>
             <Text style={styles.small}>
-              We sent a sign-in link to {email.trim()}. Open it on this {Platform.OS === 'web' ? 'computer' : 'phone'} and
-              you&apos;re in.
+              We sent a sign-in link to {email.trim()}. Open it on this {Platform.OS === 'web' ? 'computer' : 'phone'} and you&apos;re in.
             </Text>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Link label="Send it again" onPress={sendLink} />
@@ -205,16 +201,29 @@ export default function SignIn() {
         {error && <Text style={styles.error}>{error}</Text>}
         {note && !error && <Text style={styles.error}>{note}</Text>}
 
-        <View style={{ flex: 1 }} />
+        {step !== 'start' && <View style={{ flex: 1 }} />}
         {step !== 'start' && <Link label="‹ Other ways to sign in" onPress={() => setStep('start')} center />}
-        <Link label={Platform.OS === 'web' ? 'Skip, keep it in this browser' : 'Skip, keep it on this phone'} onPress={notNow} center />
         <Text style={styles.fine}>We never touch your bank.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-function Provider({ label, mark, onPress, dark, busy }: { label: string; mark: string; onPress: () => void; dark?: boolean; busy?: boolean }) {
+function Provider({
+  label,
+  mark,
+  onPress,
+  dark,
+  busy,
+}: {
+  label: string;
+  mark: string;
+  onPress: () => void;
+  dark?: boolean;
+  busy?: boolean;
+}) {
+  const colors = useColors();
+  const styles = useStyles();
   const fg = dark ? '#fff' : colors.ink;
   return (
     <Pressable
@@ -237,6 +246,7 @@ function Provider({ label, mark, onPress, dark, busy }: { label: string; mark: s
 }
 
 function Link({ label, onPress, center }: { label: string; onPress: () => void; center?: boolean }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.link, center && { alignItems: 'center' }]}>
       <Text style={styles.linkText}>{label}</Text>
@@ -244,19 +254,11 @@ function Link({ label, onPress, center }: { label: string; onPress: () => void; 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   app: { paddingHorizontal: 16, gap: 12, maxWidth: 430, width: '100%', alignSelf: 'center', flexGrow: 1 },
-  hero: {
-    backgroundColor: colors.blue,
-    borderRadius: radius.photo,
-    padding: 20,
-    gap: 8,
-    minHeight: 280,
-    justifyContent: 'flex-end',
-  },
-  logo: { width: 76, height: 76, marginBottom: 'auto' },
-  heroTitle: { fontFamily: fonts.extrabold, fontSize: 36, lineHeight: 40, letterSpacing: -1.2, color: '#fff' },
-  heroSub: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22, color: colors.blueSub },
+  hero: { gap: 14, paddingTop: 36, paddingBottom: 28 },
+  heroSub: { fontFamily: fonts.semibold, fontSize: 19, lineHeight: 26, color: colors.ink },
+  or: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub, textAlign: 'center', marginTop: 10 },
   provider: {
     minHeight: 56,
     borderRadius: radius.button,
@@ -270,10 +272,10 @@ const styles = StyleSheet.create({
   mark: { fontFamily: fonts.extrabold, fontSize: 19, width: 22, textAlign: 'center' },
   providerText: { fontFamily: fonts.extrabold, fontSize: 16 },
   card: { backgroundColor: colors.tile, borderRadius: radius.tile, padding: 16, gap: 12 },
-  q: { fontFamily: fonts.extrabold, fontSize: 20, letterSpacing: -0.4, color: colors.ink },
+  q: { fontFamily: fonts.extrabold, fontSize: 20, color: colors.ink },
   small: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20, color: colors.sub, marginTop: -6 },
-  error: { fontFamily: fonts.semibold, color: colors.sub, fontSize: 14, paddingHorizontal: 4 },
+  error: { fontFamily: fonts.semibold, color: colors.error, fontSize: 14, paddingHorizontal: 4 },
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { fontFamily: fonts.bold, fontSize: 15, color: colors.sub },
   fine: { fontFamily: fonts.medium, fontSize: 12, color: colors.sub, textAlign: 'center', opacity: 0.8 },
-});
+}));

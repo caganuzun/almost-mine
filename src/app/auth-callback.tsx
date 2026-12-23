@@ -4,11 +4,13 @@ import { ActivityIndicator, Platform, Text, View } from 'react-native';
 
 import { supabase } from '../lib/supabase';
 import { useAccount } from '../store/Account';
-import { colors, fonts } from '../theme';
+import { useColors } from '../store/Theme';
+import { fonts } from '../theme';
 
 // Sign-in links come back here. On the website (Google or email) and for the email link on phones,
 // this screen trades the code for a session. Google on phones is finished by the sign-in screen.
 export default function AuthCallback() {
+  const colors = useColors();
   const { code, via } = useLocalSearchParams<{ code?: string; via?: string }>();
   const handles = Platform.OS === 'web' || via === 'email';
   const { afterSignIn } = useAccount();

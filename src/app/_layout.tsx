@@ -1,22 +1,19 @@
-import {
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-  useFonts,
-} from '@expo-google-fonts/plus-jakarta-sans';
+import { HankenGrotesk_500Medium, HankenGrotesk_600SemiBold, HankenGrotesk_700Bold } from '@expo-google-fonts/hanken-grotesk';
 import { requireOptionalNativeModule } from 'expo';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorScreen } from '../components/ErrorScreen';
 import { NotificationSync } from '../components/Notifications';
 import { AccountProvider } from '../store/Account';
 import { AppStoreProvider } from '../store/AppStore';
-import { colors, fonts } from '../theme';
+import { ThemeProvider, useColors, useTheme } from '../store/Theme';
+import { fonts } from '../theme';
 
 // Expo Go has no widget module and expo-widgets throws on import there, so load it only when present.
 const WidgetSync: React.ComponentType | null = requireOptionalNativeModule('ExpoWidgets')
@@ -26,20 +23,34 @@ const WidgetSync: React.ComponentType | null = requireOptionalNativeModule('Expo
 // A crashed screen shows a friendly retry card instead of a blank page.
 export const ErrorBoundary = ErrorScreen;
 
-// Keep the blue splash up until the fonts are ready, so there is no blank flash.
+// Keep the splash up until the fonts are ready, so there is no blank flash.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-    PlusJakartaSans_800ExtraBold,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
+    HankenGrotesk_700Bold,
   });
-  useEffect(() => {
-    if (loaded) SplashScreen.hide();
-  }, [loaded]);
   if (!loaded) return null;
+  return (
+    <ThemeProvider>
+      <Screens />
+    </ThemeProvider>
+  );
+}
+
+function Screens() {
+  const colors = useColors();
+  const { name, ready } = useTheme();
+  // Wait for the saved theme too, so a dark phone never flashes a light screen.
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.style.backgroundColor = colors.bg;
+  }, [colors]);
+  if (!ready) return null;
 
   return (
     <SafeAreaProvider>
@@ -47,7 +58,7 @@ export default function RootLayout() {
         <AccountProvider>
           <NotificationSync />
           {WidgetSync ? <WidgetSync /> : null}
-          <StatusBar style="dark" />
+          <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
           <Stack
             screenOptions={{
               headerShown: false,
@@ -71,6 +82,7 @@ export default function RootLayout() {
             <Stack.Screen name="terms" />
             <Stack.Screen name="log-skip" options={{ presentation: 'modal' }} />
             <Stack.Screen name="log-shift" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="add-tips" options={{ presentation: 'modal' }} />
             <Stack.Screen name="end-shift" options={{ presentation: 'modal' }} />
             <Stack.Screen name="start-shift" options={{ presentation: 'modal' }} />
           </Stack>

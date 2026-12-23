@@ -17,6 +17,7 @@ export type HistoryEntry = { removal?: Removal } & (
       earnedCents: number;
       hourlyCents: number;
       sharePct: number;
+      tipsCents?: number;
     }
   | {
       kind: 'spend';
@@ -71,6 +72,7 @@ export function historyEntries(state: Source, live?: { now: number; earnedCents:
       startedAt: s.startedAt,
       endedAt: s.endedAt,
       earnedCents: s.earnedCents,
+      tipsCents: s.tipsCents,
       hourlyCents: s.hourlyCents,
       sharePct: s.sharePct,
     }),

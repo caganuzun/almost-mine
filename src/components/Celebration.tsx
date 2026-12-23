@@ -10,10 +10,10 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { CELEBRATE_LINE, ConfettiPiece, makeConfetti } from '../lib/celebrate';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
 
 type Props = {
-  /** Show the "It's all yours!" badge. */
+  /** Show the "PAID" stamp. */
   visible: boolean;
   /** Changes each time confetti should fire (0 = never fired). */
   burst: number;
@@ -22,7 +22,7 @@ type Props = {
   height: number;
 };
 
-/** Confetti over the item photo plus a badge that pops in when the item is fully paid for. */
+/** Confetti over the item photo plus a stamp that comes down when the item is fully paid for. */
 export function Celebration({ visible, burst, reduceMotion, width, height }: Props) {
   const pieces = useMemo(() => makeConfetti(36, burst || 7), [burst]);
   const pop = useSharedValue(visible ? 1 : 0);
@@ -33,16 +33,17 @@ export function Celebration({ visible, burst, reduceMotion, width, height }: Pro
       return;
     }
     if (burst > 0 && !reduceMotion) {
-      pop.value = 0.4;
-      pop.value = withSpring(1, { damping: 9, stiffness: 160 });
+      // Comes down on the photo like a rubber stamp.
+      pop.value = 2.4;
+      pop.value = withDelay(250, withSpring(1, { damping: 14, stiffness: 220 }));
     } else {
       pop.value = 1;
     }
   }, [visible, burst, reduceMotion, pop]);
 
   const badgeStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, pop.value * 1.6),
-    transform: [{ scale: pop.value }],
+    opacity: pop.value === 0 ? 0 : Math.min(1, 2.6 - pop.value),
+    transform: [{ rotate: '-5deg' }, { scale: pop.value }],
   }));
 
   if (!visible) return null;
@@ -53,6 +54,7 @@ export function Celebration({ visible, burst, reduceMotion, width, height }: Pro
         ? pieces.map((p, i) => <Piece key={`${burst}-${i}`} piece={p} width={width} height={height} />)
         : null}
       <Animated.View style={[styles.badge, badgeStyle]} accessibilityRole="text" accessibilityLiveRegion="polite">
+        <Text style={styles.paid}>Paid</Text>
         <Text style={styles.badgeText}>{CELEBRATE_LINE}</Text>
       </Animated.View>
     </View>
@@ -81,8 +83,9 @@ function Piece({ piece, width, height }: { piece: ConfettiPiece; width: number; 
         styles.piece,
         {
           width: piece.size,
-          height: piece.round ? piece.size : piece.size * 0.45,
-          borderRadius: piece.round ? piece.size : 2,
+          // Round, like the dots a hole punch leaves behind.
+          height: piece.size,
+          borderRadius: piece.size,
           backgroundColor: piece.color,
         },
         style,
@@ -95,17 +98,16 @@ const styles = StyleSheet.create({
   piece: { position: 'absolute', top: 0, left: 0 },
   badge: {
     position: 'absolute',
-    top: 16,
+    top: '36%',
     alignSelf: 'center',
-    backgroundColor: colors.done,
-    borderRadius: 999,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    shadowColor: colors.navy,
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderWidth: 2.5,
+    borderColor: '#14452F',
+    borderRadius: 14,
+    paddingVertical: 4,
+    paddingHorizontal: 24,
   },
-  badgeText: { fontFamily: fonts.extrabold, fontSize: 20, letterSpacing: -0.4, color: colors.ink },
+  paid: { fontFamily: fonts.extrabold, fontSize: 40, lineHeight: 46, letterSpacing: -0.5, color: '#14452F' },
+  badgeText: { fontFamily: fonts.bold, fontSize: 16, color: '#14452F', marginBottom: 4 },
 });

@@ -1,5 +1,5 @@
 import { fillPhotos } from './cloudPhotos';
-import { shiftEarnedCents } from './money';
+import { shiftEarnedCents, tipsToWants } from './money';
 import type { AppState, Item, Settings } from './types';
 
 export const initialState: AppState = {
@@ -20,11 +20,13 @@ export type Action =
   /** `hourlyCents` updates the saved pay if it changed; `minutes` is the planned length. */
   | { type: 'startShift'; now: number; hourlyCents?: number; minutes?: number }
   /** `minutes` lets the user fix the length before saving (forgot to clock out). */
-  | { type: 'endShift'; now: number; minutes?: number }
+  | { type: 'endShift'; now: number; minutes?: number; tipsCents?: number }
   /** Drop a shift that was started by mistake. Nothing is earned. */
   | { type: 'discardShift' }
   /** Add a shift that already happened, ending now. Uses the current pay and share. */
-  | { type: 'logPastShift'; minutes: number; now: number }
+  | { type: 'logPastShift'; minutes: number; now: number; tipsCents?: number }
+  /** Add or correct the tips of a saved shift. */
+  | { type: 'setTips'; index: number; startedAt: number; tipsCents: number; now: number }
   | { type: 'logSkip'; id: string; label: string; amountCents: number; now: number }
   | { type: 'moveItemToTop'; id: string }
   /** Erase everything and start the welcome flow again. */
@@ -69,7 +71,35 @@ function takeFromPool(state: AppState, cents: number, now: number): number {
   return Math.max(Math.min(state.poolCents, 0 - live), state.poolCents - cents);
 }
 
-function closeShift(state: AppState, now: number, minutes?: number): AppState {
+/**
+ * A shift that ended up shorter (or was dropped) can leave the pool below zero after a mid-shift spend.
+ * The list stops at zero, so those spends took that much less, and deleting one must not give it back.
+ */
+function settle(state: AppState): AppState {
+  let missing = -state.poolCents;
+  if (missing <= 0) return state;
+  const spends = [...state.spends];
+  for (let i = spends.length - 1; i >= 0 && missing > 0; i--) {
+    const cut = Math.min(spends[i].takenCents ?? 0, missing);
+    if (cut > 0) spends[i] = { ...spends[i], takenCents: spends[i].takenCents! - cut };
+    missing -= cut;
+  }
+  return { ...state, poolCents: 0, spends };
+}
+
+/** The most the list can hold: everything earned and saved, minus what was bought. */
+function mostPossible(state: AppState): number {
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  return sum(state.shifts.map((s) => s.earnedCents)) + sum(state.skips.map((s) => s.amountCents)) - sum(state.purchases.map((p) => p.item.priceCents));
+}
+
+/** Tips as stored on a shift: left out when there are none. */
+function tipsField(tipsCents: number | undefined): { tipsCents?: number } {
+  const tips = Math.round(tipsCents ?? 0);
+  return tips > 0 ? { tipsCents: tips } : {};
+}
+
+function closeShift(state: AppState, now: number, minutes?: number, tipsCents?: number): AppState {
   const s = state.activeShift;
   if (!s) return state;
   // A corrected length moves the start, the end stays "now".
@@ -79,14 +109,14 @@ function closeShift(state: AppState, now: number, minutes?: number): AppState {
   const startedAt = fixed ? now - Math.round(minutes) * 60_000 : s.startedAt;
   const rest = { ...s };
   delete rest.endsAt;
-  const earnedCents = shiftEarnedCents({ ...rest, startedAt }, endedAt);
-  return {
+  const tips = tipsField(tipsCents);
+  const earnedCents = shiftEarnedCents({ ...rest, startedAt }, endedAt) + tipsToWants(tips.tipsCents ?? 0, s.sharePct);
+  return settle({
     ...state,
     activeShift: null,
-    // A shift shortened after a spend can't leave the list below zero.
-    poolCents: Math.max(0, state.poolCents + earnedCents),
-    shifts: [...state.shifts, { ...rest, startedAt, endedAt, earnedCents }],
-  };
+    poolCents: state.poolCents + earnedCents,
+    shifts: [...state.shifts, { ...rest, startedAt, endedAt, earnedCents, ...tips }],
+  });
 }
 
 export function reducer(state: AppState, action: Action): AppState {
@@ -118,10 +148,10 @@ export function reducer(state: AppState, action: Action): AppState {
     }
 
     case 'endShift':
-      return { ...closeShift(state, action.now, action.minutes), lastSpendLabel: null };
+      return { ...closeShift(state, action.now, action.minutes, action.tipsCents), lastSpendLabel: null };
 
     case 'discardShift':
-      return { ...state, activeShift: null, poolCents: Math.max(0, state.poolCents) };
+      return settle({ ...state, activeShift: null });
 
     case 'logPastShift': {
       const mins = Math.round(action.minutes);
@@ -131,11 +161,27 @@ export function reducer(state: AppState, action: Action): AppState {
         hourlyCents: state.settings.hourlyCents,
         sharePct: state.settings.sharePct,
       };
-      const earnedCents = shiftEarnedCents(shift, action.now);
+      const tips = tipsField(action.tipsCents);
+      const earnedCents = shiftEarnedCents(shift, action.now) + tipsToWants(tips.tipsCents ?? 0, shift.sharePct);
       return {
         ...state,
         poolCents: state.poolCents + earnedCents,
-        shifts: [...state.shifts, { ...shift, endedAt: action.now, earnedCents }],
+        shifts: [...state.shifts, { ...shift, endedAt: action.now, earnedCents, ...tips }],
+        lastSpendLabel: null,
+      };
+    }
+
+    case 'setTips': {
+      const old = state.shifts[action.index];
+      if (!old || old.startedAt !== action.startedAt) return state;
+      const tips = tipsField(action.tipsCents);
+      const more = tipsToWants(tips.tipsCents ?? 0, old.sharePct) - tipsToWants(old.tipsCents ?? 0, old.sharePct);
+      const shift = { ...old, earnedCents: old.earnedCents + more, ...tips };
+      if (!tips.tipsCents) delete shift.tipsCents;
+      return {
+        ...state,
+        poolCents: more >= 0 ? state.poolCents + more : takeFromPool(state, -more, action.now),
+        shifts: state.shifts.map((s) => (s === old ? shift : s)),
         lastSpendLabel: null,
       };
     }
@@ -173,9 +219,14 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'removeSpend': {
       const spend = state.spends.find((s) => s.id === action.id);
       if (!spend) return state;
+      // Spends saved before `takenCents` existed don't say what they took, so never go past what is possible.
+      const poolCents =
+        spend.takenCents !== undefined
+          ? state.poolCents + spend.takenCents
+          : Math.max(state.poolCents, Math.min(state.poolCents + spend.amountCents, mostPossible(state)));
       return {
         ...state,
-        poolCents: state.poolCents + (spend.takenCents ?? spend.amountCents),
+        poolCents,
         spends: state.spends.filter((s) => s !== spend),
         lastSpendLabel: null,
       };

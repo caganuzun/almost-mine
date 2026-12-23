@@ -4,20 +4,21 @@ import { Text } from 'react-native';
 
 import { ShareCoins } from '../components/ShareCoins';
 import { Sheet } from '../components/Sheet';
-import { Field, ui } from '../components/ui';
-import { parseDollars } from '../lib/money';
+import { Field, useUi } from '../components/ui';
+import { checkPay } from '../lib/onboarding';
 import { useAppStore } from '../store/AppStore';
 
 export default function Pay() {
+  const ui = useUi();
   const { state, dispatch } = useAppStore();
   const [rate, setRate] = useState((state.settings.hourlyCents / 100).toString());
   const [sharePct, setSharePct] = useState(state.settings.sharePct);
   const [error, setError] = useState<string | null>(null);
 
   function save() {
-    const hourlyCents = parseDollars(rate);
-    if (!hourlyCents) return setError('Add your hourly pay, like 18.50.');
-    dispatch({ type: 'updateSettings', settings: { hourlyCents, sharePct }, now: Date.now() });
+    const pay = checkPay(rate);
+    if (!pay.ok) return setError(pay.error);
+    dispatch({ type: 'updateSettings', settings: { hourlyCents: pay.value, sharePct }, now: Date.now() });
     router.back();
   }
 

@@ -1,61 +1,86 @@
-// "Warm cream" theme: off-white and sand surfaces, deep petrol green actions,
-// soft mint highlights, big bold numbers, very round cards and sheets.
-// Older token names (blue, navy, soft...) are kept so every screen picks up the new look.
-export const colors = {
-  /** Sand page background (top of home, behind sheets). */
-  bg: '#ECE7E0',
-  /** Off-white sheet that slides over the sand. */
-  sheet: '#FAF8F4',
-  /** Pill buttons, rows and cards on sand. */
-  tile: '#FFFEFA',
-  /** Sand card sitting on the off-white sheet. */
-  card: '#F2ECE7',
-  ink: '#1D1C1A',
-  sub: '#6F6A62',
-  /** Main accent: deep petrol green. */
-  blue: '#003B37',
-  /** Text on petrol. */
-  blueSub: '#B9DCD6',
-  /** Darkest petrol, for primary buttons. */
-  navy: '#003B37',
-  /** Brighter teal for avatars and small marks. */
-  teal: '#098178',
-  /** Soft mint highlight cards. */
-  mint: '#C6F2EE',
-  soft: '#E6DED5',
-  line: '#E4DED4',
-  photoBg: '#E3DDD3',
-  /** "It's all yours" highlight. */
-  done: '#C6F2EE',
-  /** Live dot on petrol. */
-  live: '#7FE3D3',
-  /** Positive money pill. */
-  plus: '#3A6209',
-  plusText: '#F2F9E8',
-  /** Bright mint for buttons on dark cards. */
-  mintStrong: '#79DBDC',
-  /** Pastel tile tints for the item strip. */
-  tints: ['#C6F2EE', '#E7F5FF', '#F2E6D3', '#E6DED5'],
-  /** Near-black behind stacked panels. */
+// Calm look: quiet background, one deep green, and a fresh green only where money is filling up.
+// Two themes with the same names; screens read the current one with useColors() or themed styles (store/Theme.tsx).
+// Older token names (blue, navy, soft...) are kept so every screen picks up the look.
+const light = {
+  bg: '#F6F7F5',
+  sheet: '#FFFFFF',
+  /** Cards and rows. */
+  tile: '#FFFFFF',
+  /** Quiet box on a sheet. */
+  card: '#F2F4F1',
+  ink: '#14211B',
+  sub: '#59665F',
+  /** Main accent: buttons, links, chosen things. */
+  blue: '#14452F',
+  /** Text and icons on the main accent. */
+  onBlue: '#FFFFFF',
+  blueSub: '#BFD3C7',
+  /** Not paid for yet. */
+  pale: '#8DA598',
+  navy: '#14452F',
+  teal: '#14452F',
+  /** Chosen option. */
+  mint: '#E1F2E8',
+  soft: '#E9EEEA',
+  line: '#E0E5E1',
+  /** The part that is already paid for. */
+  fill: '#157A48',
+  onFill: '#FFFFFF',
+  error: '#B3372B',
+  photoBg: '#E9ECE9',
+  /** Softens the part of a photo that is not paid for yet. */
+  haze: 'rgba(255,255,255,0.28)',
+  done: '#1FA463',
+  live: '#1FA463',
+  plus: '#14452F',
+  plusText: '#FFFFFF',
+  mintStrong: '#BDE7CE',
+  tints: ['#E9EEEA'],
   night: '#0B0B0A',
-  /** Dark promo card. */
-  dark: '#262624',
+  dark: '#14211B',
 };
+
+const dark: typeof light = {
+  bg: '#0F2A20',
+  sheet: '#0F2A20',
+  tile: '#1A3B2E',
+  card: '#1A3B2E',
+  ink: '#F3F7F4',
+  sub: '#A9BDB2',
+  blue: '#A6EBC0',
+  onBlue: '#0C2118',
+  blueSub: '#A9BDB2',
+  pale: '#5F8472',
+  navy: '#1F4A38',
+  teal: '#A6EBC0',
+  mint: '#2A5743',
+  soft: '#234839',
+  line: '#2C4F40',
+  fill: '#A6EBC0',
+  onFill: '#0C2118',
+  error: '#FFB4A6',
+  photoBg: '#234839',
+  haze: 'rgba(15,42,32,0.32)',
+  done: '#A6EBC0',
+  live: '#A6EBC0',
+  plus: '#A6EBC0',
+  plusText: '#0C2118',
+  mintStrong: '#A6EBC0',
+  tints: ['#234839'],
+  night: '#0B0B0A',
+  dark: '#0C2118',
+};
+
+export type Colors = typeof light;
+export const themes = { light, dark };
 
 export const fonts = {
-  medium: 'PlusJakartaSans_500Medium',
-  semibold: 'PlusJakartaSans_600SemiBold',
-  bold: 'PlusJakartaSans_700Bold',
-  extrabold: 'PlusJakartaSans_800ExtraBold',
+  medium: 'HankenGrotesk_500Medium',
+  semibold: 'HankenGrotesk_600SemiBold',
+  bold: 'HankenGrotesk_600SemiBold',
+  extrabold: 'HankenGrotesk_700Bold',
+  /** Headings, prices and big buttons. */
+  display: 'HankenGrotesk_600SemiBold',
 };
 
-export const radius = { tile: 26, photo: 32, button: 999, input: 16, sheet: 40 };
-
-/** Soft floating shadow for pill buttons and the bottom bar. */
-export const lift = {
-  shadowColor: '#3B2F1E',
-  shadowOpacity: 0.08,
-  shadowRadius: 18,
-  shadowOffset: { width: 0, height: 6 },
-  elevation: 3,
-} as const;
+export const radius = { tile: 18, photo: 22, button: 16, input: 12, sheet: 0 };

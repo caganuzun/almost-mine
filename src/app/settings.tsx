@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { NotifySettingsRow, useNotifyStatus } from '../components/Notifications';
-import { Group, Page, pageStyles, Row } from '../components/Page';
-import { Button, ui } from '../components/ui';
+import { ThemePicker } from '../components/ThemePicker';
+import { Group, Page, usePageStyles, Row } from '../components/Page';
+import { Button, useUi } from '../components/ui';
 import { appVersion, openFeedback, SUPPORT_EMAIL } from '../lib/appInfo';
 import { buildExport } from '../lib/exportData';
 import { formatMoney } from '../lib/money';
@@ -13,9 +14,12 @@ import { PLUS_PERIOD, PLUS_PRICE } from '../lib/plus';
 import { saveExport } from '../lib/saveExport';
 import { useAccount } from '../store/Account';
 import { useAppStore } from '../store/AppStore';
-import { colors } from '../theme';
+import { useColors } from '../store/Theme';
 
 export default function Settings() {
+  const colors = useColors();
+  const ui = useUi();
+  const pageStyles = usePageStyles();
   const { state, dispatch } = useAppStore();
   const [confirmErase, setConfirmErase] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -47,6 +51,12 @@ export default function Settings() {
     // Back to a clean start: the home screen sends a fresh app to the welcome flow.
     router.dismissAll();
     router.replace('/welcome');
+  }
+
+  function sendFeedback() {
+    openFeedback();
+    // Without a mail app nothing opens, and browsers don't tell us. The address always helps.
+    setNote(`You can also write to ${SUPPORT_EMAIL}`);
   }
 
   async function download() {
@@ -101,13 +111,15 @@ export default function Settings() {
         </View>
       )}
 
+      <ThemePicker />
+
       <Group title="Almost Mine Plus">
         <Row first symbol="gift" label={'See what\u2019s in Plus'} value={`${PLUS_PRICE}/${PLUS_PERIOD}`} onPress={() => router.push('/plus')} />
       </Group>
 
       <Group title="Help">
         <Row first label="Questions and answers" onPress={() => router.push('/help')} />
-        <Row label="Send feedback" onPress={openFeedback} hint={SUPPORT_EMAIL} />
+        <Row label="Send feedback" onPress={sendFeedback} hint={SUPPORT_EMAIL} />
       </Group>
 
       <Group title="Privacy">
@@ -115,7 +127,7 @@ export default function Settings() {
         <Row label="Terms of use" onPress={() => router.push('/terms')} />
         <Row label="Download my data" onPress={download} hint="Saves a copy of everything as a file" />
       </Group>
-      {note ? <Text style={pageStyles.note}>{note}</Text> : null}
+      {note ? <Text selectable style={pageStyles.note}>{note}</Text> : null}
 
       {confirmErase ? (
         <View style={[ui.tile, { gap: 10 }]}>

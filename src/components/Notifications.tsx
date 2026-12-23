@@ -12,7 +12,8 @@ import {
 } from '../lib/notifications';
 import { planKey, planNotifications, shouldOfferNotifications } from '../lib/notify';
 import { useAppStore } from '../store/AppStore';
-import { colors, fonts } from '../theme';
+import { themed } from '../store/Theme';
+import { fonts } from '../theme';
 import { Drawing } from './Drawing';
 import { Button, Tile } from './ui';
 
@@ -72,6 +73,7 @@ export function NotificationSync() {
 
 /** A friendly, skippable ask shown the first time a shift runs with something on the list. */
 export function NotifyOffer({ onShift, hasItem }: { onShift: boolean; hasItem: boolean }) {
+  const styles = useStyles();
   const status = useNotifyStatus();
   const [busy, setBusy] = useState(false);
   if (!shouldOfferNotifications({ ...status, onShift, hasItem })) return null;
@@ -109,6 +111,7 @@ export function NotifyOffer({ onShift, hasItem }: { onShift: boolean; hasItem: b
 
 /** Settings row: lets someone who skipped the card turn notifications on later. */
 export function NotifySettingsRow() {
+  const styles = useStyles();
   const { permission: perm } = useNotifyStatus();
   const [busy, setBusy] = useState(false);
   if (perm === 'unsupported') return null;
@@ -137,11 +140,11 @@ export function NotifySettingsRow() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   card: { gap: 8 },
   ask: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { flex: 1, fontFamily: fonts.bold, fontSize: 18, color: colors.ink },
   body: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.sub },
   label: { fontFamily: fonts.semibold, fontSize: 13, color: colors.sub },
   row: { flexDirection: 'row', gap: 10, marginTop: 4 },
-});
+}));

@@ -1,4 +1,4 @@
-import { checkItem, checkPay, coinsForShare, DEFAULT_SHARE, shareInCoins } from '../onboarding';
+import { checkPay, coinsForShare, DEFAULT_SHARE, shareInCoins } from '../onboarding';
 import { initialState, migrate, reducer } from '../reducer';
 import type { Item } from '../types';
 
@@ -17,12 +17,6 @@ describe('welcome checks', () => {
     expect(checkPay('abc').ok).toBe(false);
     expect(checkPay('5000').ok).toBe(false);
   });
-
-  it('reads the first item', () => {
-    expect(checkItem('  Shoes ', '120')).toEqual({ ok: true, value: { name: 'Shoes', priceCents: 12000 } });
-    expect(checkItem('', '120').ok).toBe(false);
-    expect(checkItem('Shoes', '').ok).toBe(false);
-  });
 });
 
 describe('welcome copy', () => {
@@ -39,7 +33,7 @@ describe('welcome copy', () => {
   });
 
   it('never uses negative words', () => {
-    const errs = [checkPay(''), checkItem('', '')].map((c) => (c.ok ? '' : c.error));
+    const errs = [checkPay('')].map((c) => (c.ok ? '' : c.error));
     const all = [shareInCoins(20), ...errs].join(' ');
     expect(all).not.toMatch(/late|waste|over budget|behind|fail/i);
   });

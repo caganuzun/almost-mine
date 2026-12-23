@@ -1,4 +1,4 @@
-import type { ActiveShift, Allocation, Item, Settings } from './types';
+import type { ActiveShift, Allocation, Item, Settings, Shift } from './types';
 
 const HOUR_MS = 3_600_000;
 
@@ -16,7 +16,8 @@ export function parseDollars(input: string): number | null {
     clean = comma > dot ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
   } else if (comma > -1) {
     clean = /^\d{1,3}(,\d{3})+$/.test(clean) ? clean.replace(/,/g, '') : clean.replace(',', '.');
-  } else if (/^\d{1,3}(\.\d{3}){2,}$/.test(clean)) {
+  } else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(clean)) {
+    // Nobody types tenths of a cent, so "1.200" is twelve hundred.
     clean = clean.replace(/\./g, '');
   }
   if (!/^\d+(\.\d{0,2})?$/.test(clean) && !/^\.\d{1,2}$/.test(clean)) return null;
@@ -49,6 +50,21 @@ export function shiftEarnedCents(shift: ActiveShift, now: number): number {
   return Math.floor((wantsPerHourCents(shift) * ms) / HOUR_MS);
 }
 
+/** The part of the tips that goes to wants, floored to whole cents. Same share as the pay. */
+export function tipsToWants(tipsCents: number, sharePct: number): number {
+  return Math.floor((Math.max(0, tipsCents) * sharePct) / 100);
+}
+
+/** Pay per hour with tips counted in, from the last shifts. Without it, tipped work looks endless. */
+export function withTips(s: Settings, shifts: Shift[]): Settings {
+  const recent = shifts.slice(-10);
+  const tips = recent.reduce((sum, x) => sum + (x.tipsCents ?? 0), 0);
+  const ms = recent.reduce((sum, x) => sum + (x.endedAt - x.startedAt), 0);
+  // Under an hour in total is too little to say what an hour brings.
+  if (tips <= 0 || ms < HOUR_MS) return s;
+  return { ...s, hourlyCents: s.hourlyCents + Math.round((tips * HOUR_MS) / ms) };
+}
+
 /**
  * Fill items in order: money goes to the first item until it is paid,
  * then the rest flows to the next one.
@@ -61,6 +77,11 @@ export function allocate(poolCents: number, items: Item[]): Allocation[] {
     const pct = it.priceCents > 0 ? Math.min(100, Math.floor((gotCents / it.priceCents) * 100)) : 100;
     return { ...it, gotCents, pct };
   });
+}
+
+/** Money left over once everything on the list is paid for. It waits for the next thing. */
+export function spareCents(poolCents: number, items: Pick<Item, 'priceCents'>[]): number {
+  return Math.max(0, poolCents - items.reduce((sum, it) => sum + it.priceCents, 0));
 }
 
 /** Work hours still needed for the remaining amount, rounded up. Null if pay is not set. */

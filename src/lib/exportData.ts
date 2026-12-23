@@ -32,6 +32,7 @@ export function buildExport(state: AppState, now: number): ExportFile {
       hourlyPay: dollars(s.hourlyCents),
       sharePercent: s.sharePct,
       toWants: dollars(s.earnedCents),
+      ...(s.tipsCents ? { tips: dollars(s.tipsCents) } : {}),
     })),
     spends: state.spends.map((s) => ({ label: s.label, amount: dollars(s.amountCents), at: iso(s.at) })),
     skips: state.skips.map((s) => ({ label: s.label, amount: dollars(s.amountCents), at: iso(s.at) })),
