@@ -5,7 +5,7 @@ import { SUPPORT_EMAIL } from './appInfo';
 
 export type Section = { title: string; body: string };
 
-export const LEGAL_UPDATED = 'December 23, 2026';
+export const LEGAL_UPDATED = 'December 25, 2026';
 
 export const PRIVACY: Section[] = [
   {
@@ -14,7 +14,7 @@ export const PRIVACY: Section[] = [
   },
   {
     title: 'What the app stores',
-    body: 'Your hourly pay, the share you set for wants, the things on your list (name, price, photo, link and details), your shifts, spends, skips and what you bought. All of it is saved in the app\u2019s own storage on this device.',
+    body: 'Your hourly pay, the share you set for wants, your pay day and what you say you put aside, the things on your list (name, price, photo, link and details), your shifts, spends, skips and what you bought. All of it is saved in the app\u2019s own storage on this device.',
   },
   {
     title: 'Your account',
@@ -107,7 +107,11 @@ export const FAQ: Section[] = [
     body: 'No. It only does the math. Your money stays in your own bank account.',
   },
   {
+    title: 'What happens on pay day?',
+    body: 'The home screen says how much to put aside, for example in a savings account. Tap I did it when you have. If you skip it, the amount waits for the next pay day. Change the day in Settings under Pay day.',
+  },
+  {
     title: 'Is my data backed up?',
-    body: 'If you sign in, yes: your list, photos, pay and history are backed up to your account and come back when you sign in on a new phone. Without an account, everything is on this phone only; use Download my data in Settings to save a copy.',
+    body: 'If you sign in, yes: your list, photos, pay and history are backed up to your account and come back when you sign in on a new phone. Without an account, everything is on this phone only; use Download my data in Settings to save a copy. On the website, an iPhone can erase a list you haven\u2019t opened for a week, so sign in to keep it.',
   },
 ];

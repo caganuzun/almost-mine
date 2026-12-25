@@ -8,11 +8,10 @@ import { removeAllPhotos, syncPhotos } from '../lib/photoBackup';
 import { storedPhotos } from '../lib/photoStore';
 import { migrate } from '../lib/reducer';
 import { supabase } from '../lib/supabase';
-import { chooseOnSignIn, type Remote } from '../lib/sync';
+import { chooseOnSignIn, mergeStates, type Remote } from '../lib/sync';
 import type { AppState } from '../lib/types';
 import { useAppStore } from './AppStore';
 
-const SKIPPED = 'almost-mine/account/skipped';
 const CHANGED_AT = 'almost-mine/account/changed-at';
 const LAST_USER = 'almost-mine/account/last-user';
 
@@ -21,9 +20,6 @@ type Account = {
   ready: boolean;
   session: Session | null;
   email: string | null;
-  /** The user chose "Not now" on the sign-in screen. */
-  skipped: boolean;
-  skip: () => void;
   /** Call right after a sign-in succeeds; resolves when this phone and the cloud agree. */
   afterSignIn: (session: Session) => Promise<void>;
   signOut: () => Promise<void>;
@@ -36,7 +32,7 @@ async function fetchRemote(userId: string): Promise<Remote> {
   const { data, error } = await supabase.from('user_state').select('state, changed_at').eq('user_id', userId).maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  return { state: data.state as AppState, changedAt: Number(data.changed_at) };
+  return { state: migrate(data.state as AppState), changedAt: Number(data.changed_at) };
 }
 
 async function pushState(userId: string, state: AppState, changedAt: number) {
@@ -54,7 +50,6 @@ async function pushState(userId: string, state: AppState, changedAt: number) {
 export function AccountProvider({ children }: { children: ReactNode }) {
   const { state, dispatch, ready: storeReady } = useAppStore();
   const [session, setSession] = useState<Session | null>(null);
-  const [skipped, setSkipped] = useState(false);
   const [ready, setReady] = useState(false);
 
   const stateRef = useRef(state);
@@ -104,13 +99,25 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       if (choice === 'pull' && remote) {
         // Reuse the photos this device already has; the rest are downloaded below.
         const here = new Map([...storedPhotos(), ...localPhotos(stateRef.current)]);
-        const next = fillPhotos(toCloud(migrate(remote.state)), here);
+        const next = fillPhotos(toCloud(remote.state), here);
         clearTimeout(pushTimer.current);
         stateRef.current = next;
         fromCloud.current = next;
         changedAt.current = remote.changedAt;
         await AsyncStorage.setItem(CHANGED_AT, String(remote.changedAt));
         dispatch({ type: 'hydrate', state: next });
+      } else if (choice === 'merge' && remote) {
+        const here = new Map([...storedPhotos(), ...localPhotos(stateRef.current)]);
+        const next = mergeStates(fillPhotos(toCloud(remote.state), here), stateRef.current, Date.now());
+        clearTimeout(pushTimer.current);
+        stateRef.current = next;
+        fromCloud.current = next;
+        changedAt.current = Date.now();
+        await AsyncStorage.setItem(CHANGED_AT, String(changedAt.current));
+        // Remember they met before anything can fail, so a retry never adds the same things twice.
+        await AsyncStorage.setItem(LAST_USER, uid);
+        dispatch({ type: 'hydrate', state: next });
+        await pushState(uid, next, changedAt.current);
       } else if (choice === 'push') {
         await pushState(uid, stateRef.current, changedAt.current || Date.now());
       }
@@ -126,9 +133,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     let alive = true;
     seen.current = stateRef.current;
     (async () => {
-      const [[, skip], [, at]] = await AsyncStorage.multiGet([SKIPPED, CHANGED_AT]);
-      changedAt.current = Number(at) || 0;
-      if (skip === '1') setSkipped(true);
+      changedAt.current = Number(await AsyncStorage.getItem(CHANGED_AT)) || 0;
       const { data } = await supabase.auth.getSession();
       if (!alive) return;
       setSession(data.session);
@@ -182,11 +187,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     ready,
     session,
     email: session?.user.email ?? null,
-    skipped,
-    skip: () => {
-      setSkipped(true);
-      AsyncStorage.setItem(SKIPPED, '1').catch(() => {});
-    },
     afterSignIn: async (s) => {
       setSession(s);
       await sync(s.user.id).catch(() => {});
@@ -199,8 +199,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       }
       await supabase.auth.signOut();
       setSession(null);
-      setSkipped(false);
-      await AsyncStorage.removeItem(SKIPPED);
     },
     deleteAccount: async () => {
       if (!userId) return;
@@ -220,10 +218,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       // The account is gone. Whatever happens while tidying up here, the app must be usable again.
       try {
         await supabase.auth.signOut({ scope: 'local' });
-        await AsyncStorage.multiRemove([SKIPPED, LAST_USER]);
+        await AsyncStorage.removeItem(LAST_USER);
       } finally {
         setSession(null);
-        setSkipped(false);
         photosDone.current = '';
         deleting.current = false;
       }

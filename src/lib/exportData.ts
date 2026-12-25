@@ -24,6 +24,8 @@ export function buildExport(state: AppState, now: number): ExportFile {
     exportedAt: iso(now),
     settings: { hourlyPay: dollars(state.settings.hourlyCents), sharePercent: state.settings.sharePct },
     setAsideForWants: dollars(Math.max(0, state.poolCents)),
+    reallyPutAside: dollars(state.asideCents ?? 0),
+    payday: state.payday ? { next: iso(state.payday.next), everyDays: state.payday.everyDays } : null,
     list: state.items.map(plainItem),
     shiftRunning: state.activeShift ? { startedAt: iso(state.activeShift.startedAt) } : null,
     shifts: state.shifts.map((s) => ({
@@ -35,7 +37,7 @@ export function buildExport(state: AppState, now: number): ExportFile {
       ...(s.tipsCents ? { tips: dollars(s.tipsCents) } : {}),
     })),
     spends: state.spends.map((s) => ({ label: s.label, amount: dollars(s.amountCents), at: iso(s.at) })),
-    skips: state.skips.map((s) => ({ label: s.label, amount: dollars(s.amountCents), at: iso(s.at) })),
+    skips: state.skips.map((s) => ({ label: s.label, amount: dollars(s.amountCents), at: iso(s.at), ...(s.had ? { alreadyHad: true } : {}) })),
     bought: state.purchases.map((p) => ({ ...plainItem(p.item), boughtAt: iso(p.at) })),
   };
   const day = iso(now).slice(0, 10);

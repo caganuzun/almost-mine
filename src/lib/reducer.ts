@@ -1,6 +1,7 @@
 import { fillPhotos } from './cloudPhotos';
-import { shiftEarnedCents, tipsToWants } from './money';
-import type { AppState, Item, Settings } from './types';
+import { shiftEarnedCents, startOfDay, tipsToWants } from './money';
+import { addDays, nextPayday, paydayDue } from './payday';
+import type { AppState, Item, Payday, Settings } from './types';
 
 export const initialState: AppState = {
   version: 1,
@@ -36,13 +37,19 @@ export type Action =
   | { type: 'removeSpend'; id: string }
   | { type: 'removeSkip'; id: string; now: number }
   | { type: 'removeShift'; index: number; startedAt: number; now: number }
-  | { type: 'addItem'; item: Item }
+  /** `haveCents` is money the user already has for it. */
+  | { type: 'addItem'; item: Item; haveCents?: number }
   | { type: 'updateItem'; id: string; changes: Partial<Pick<Item, 'name' | 'priceCents' | 'imageUri' | 'link' | 'details'>> }
   | { type: 'removeItem'; id: string }
   | { type: 'moveItem'; id: string; delta: -1 | 1 }
   | { type: 'markBought'; id: string; now: number }
   | { type: 'updateSettings'; settings: Partial<Settings>; now: number }
-  | { type: 'completeOnboarding'; settings: Settings; item: Item | null; now: number }
+  | { type: 'completeOnboarding'; settings: Settings; item: Item | null; haveCents?: number; now: number }
+  /** Null means "don't ask me again". */
+  | { type: 'setPayday'; payday: Payday | null }
+  /** The user really put the money for this pay day aside. */
+  | { type: 'paydayDone'; now: number }
+  | { type: 'paydayLater'; now: number }
   /** Backed-up photos that just arrived on this device: id to uri. */
   | { type: 'photosReady'; photos: ReadonlyMap<string, string> }
   | { type: 'hydrate'; state: AppState };
@@ -93,6 +100,17 @@ function mostPossible(state: AppState): number {
   return sum(state.shifts.map((s) => s.earnedCents)) + sum(state.skips.map((s) => s.amountCents)) - sum(state.purchases.map((p) => p.item.priceCents));
 }
 
+/** Money the user already had. It is in their hands, so it counts as put aside right away. */
+function addHad(state: AppState, cents: number | undefined, itemId: string, now: number): AppState {
+  if (!cents || !(cents > 0)) return state;
+  return {
+    ...state,
+    poolCents: state.poolCents + cents,
+    asideCents: (state.asideCents ?? 0) + cents,
+    skips: [...state.skips, { id: `had-${itemId}`, label: 'Money you had', amountCents: cents, at: now, had: true }],
+  };
+}
+
 /** Tips as stored on a shift: left out when there are none. */
 function tipsField(tipsCents: number | undefined): { tipsCents?: number } {
   const tips = Math.round(tipsCents ?? 0);
@@ -120,6 +138,13 @@ function closeShift(state: AppState, now: number, minutes?: number, tipsCents?: 
 }
 
 export function reducer(state: AppState, action: Action): AppState {
+  const next = step(state, action);
+  // Spending, deleting or buying can shrink the pool; what is put aside can't be more than that.
+  const most = Math.max(0, next.poolCents);
+  return (next.asideCents ?? 0) > most ? { ...next, asideCents: most } : next;
+}
+
+function step(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'hydrate':
       return action.state;
@@ -238,6 +263,7 @@ export function reducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         poolCents: takeFromPool(state, skip.amountCents, action.now),
+        ...(skip.had ? { asideCents: Math.max(0, (state.asideCents ?? 0) - skip.amountCents) } : {}),
         skips: state.skips.filter((s) => s !== skip),
         lastSpendLabel: null,
       };
@@ -256,7 +282,7 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case 'addItem':
       if (!action.item.name.trim() || !(action.item.priceCents > 0)) return state;
-      return { ...state, items: [...state.items, action.item] };
+      return addHad({ ...state, items: [...state.items, action.item] }, action.haveCents, action.item.id, action.item.createdAt);
 
     case 'updateItem': {
       const idx = state.items.findIndex((i) => i.id === action.id);
@@ -301,6 +327,7 @@ export function reducer(state: AppState, action: Action): AppState {
         ...state,
         items: state.items.filter((i) => i.id !== action.id),
         poolCents: takeFromPool(state, item.priceCents, action.now),
+        ...(state.asideCents ? { asideCents: Math.max(0, state.asideCents - item.priceCents) } : {}),
         purchases: [...state.purchases, { item, at: action.now }],
         lastSpendLabel: null,
       };
@@ -311,13 +338,31 @@ export function reducer(state: AppState, action: Action): AppState {
       if (!(hourlyCents > 0) || !(sharePct >= 1 && sharePct <= 100)) return state;
       const item = action.item;
       const validItem = item && item.name.trim() && item.priceCents > 0 ? item : null;
-      return {
+      const ready = {
         ...state,
         settings: { hourlyCents, sharePct },
         items: validItem ? [...state.items, validItem] : state.items,
         onboarded: true,
       };
+      return validItem ? addHad(ready, action.haveCents, validItem.id, action.now) : ready;
     }
+
+    case 'setPayday':
+      return { ...state, payday: action.payday };
+
+    case 'paydayDone': {
+      const due = paydayDue(state, action.now);
+      if (!due || !state.payday) return state;
+      return {
+        ...state,
+        asideCents: (state.asideCents ?? 0) + due.cents,
+        payday: { next: nextPayday(state.payday, action.now), everyDays: state.payday.everyDays },
+      };
+    }
+
+    case 'paydayLater':
+      if (!state.payday) return state;
+      return { ...state, payday: { ...state.payday, snoozedUntil: addDays(startOfDay(action.now), 1) } };
 
     case 'updateSettings': {
       const next = { ...state.settings, ...action.settings };

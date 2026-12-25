@@ -8,8 +8,10 @@ import { Group, Page, usePageStyles, Row } from '../components/Page';
 import { Button, useUi } from '../components/ui';
 import { appVersion, openFeedback, SUPPORT_EMAIL } from '../lib/appInfo';
 import { buildExport } from '../lib/exportData';
+import { currentPlace } from '../lib/browser';
 import { formatMoney } from '../lib/money';
 import { shareInCoins } from '../lib/onboarding';
+import { paydayLabel } from '../lib/payday';
 import { PLUS_PERIOD, PLUS_PRICE } from '../lib/plus';
 import { saveExport } from '../lib/saveExport';
 import { useAccount } from '../store/Account';
@@ -22,6 +24,8 @@ export default function Settings() {
   const pageStyles = usePageStyles();
   const { state, dispatch } = useAppStore();
   const [confirmErase, setConfirmErase] = useState(false);
+  const [place] = useState(currentPlace);
+  const [now] = useState(() => Date.now());
   const [note, setNote] = useState<string | null>(null);
   const { hourlyCents, sharePct } = state.settings;
   const notify = useNotifyStatus();
@@ -81,6 +85,11 @@ export default function Settings() {
           <Row first label="Sign in to back up" onPress={() => router.push('/sign-in')} hint="Keeps your list safe on a new phone" />
         )}
       </Group>
+      {place.phone && !place.inApp && !place.installed ? (
+        <Group>
+          <Row first label="Add to Home Screen" onPress={() => router.push('/home-screen')} />
+        </Group>
+      ) : null}
       {confirmDelete ? (
         <View style={[ui.tile, { gap: 10 }]}>
           <Text style={[ui.label, { fontSize: 15 }]}>
@@ -103,6 +112,12 @@ export default function Settings() {
           hint="Change your hourly pay and share"
         />
         <Row symbol="save" label="For your list" value={shareInCoins(sharePct)} onPress={() => router.push('/pay')} />
+        <Row
+          symbol="bell"
+          label="Pay day"
+          value={state.payday ? paydayLabel(state.payday, now) : 'Not set'}
+          onPress={() => router.push('/payday')}
+        />
       </Group>
 
       {notify.permission === 'unsupported' ? null : (

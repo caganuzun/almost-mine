@@ -26,6 +26,7 @@ describe('validateItemDraft', () => {
     expect(validateItemDraft({ name: '  Shoes ', price: '$120', link: 'nike.com', imageUri: 'file://a.jpg' })).toEqual({
       ok: true,
       fields: { name: 'Shoes', priceCents: 12000, link: 'https://nike.com', imageUri: 'file://a.jpg' },
+      haveCents: 0,
     });
   });
 
@@ -47,7 +48,16 @@ describe('draftFromItem', () => {
     const item = { id: 'a', name: 'Ticket', priceCents: 8550, link: 'https://x.com', imageUri: 'u', createdAt: 0 };
     const d = draftFromItem(item);
     expect(d).toEqual({ name: 'Ticket', price: '85.50', link: 'https://x.com', imageUri: 'u' });
-    expect(validateItemDraft(d)).toEqual({ ok: true, fields: { name: 'Ticket', priceCents: 8550, link: 'https://x.com', imageUri: 'u' } });
+    expect(validateItemDraft(d)).toEqual({ ok: true, fields: { name: 'Ticket', priceCents: 8550, link: 'https://x.com', imageUri: 'u' }, haveCents: 0 });
     expect(draftFromItem({ ...item, priceCents: 12000, link: undefined }).price).toBe('120');
+  });
+});
+
+describe('money already there', () => {
+  const draft = { name: 'Shoes', price: '120', link: '' };
+  it('is optional and must be an amount', () => {
+    expect(validateItemDraft({ ...draft, have: '20' })).toMatchObject({ ok: true, haveCents: 2000 });
+    expect(validateItemDraft({ ...draft, have: ' ' })).toMatchObject({ ok: true, haveCents: 0 });
+    expect(validateItemDraft({ ...draft, have: 'abc' }).ok).toBe(false);
   });
 });

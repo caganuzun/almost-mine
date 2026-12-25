@@ -43,7 +43,10 @@ function Screens() {
     if (ready) SplashScreen.hide();
   }, [ready]);
   useEffect(() => {
-    if (Platform.OS === 'web') document.documentElement.style.backgroundColor = colors.bg;
+    if (Platform.OS !== 'web') return;
+    document.documentElement.style.backgroundColor = colors.bg;
+    // The bar above the website follows the chosen theme.
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', colors.bg));
   }, [colors]);
   if (!ready) return null;
 
@@ -62,7 +65,7 @@ function Screens() {
             }}
           >
             <Stack.Screen name="index" />
-            <Stack.Screen name="sign-in" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="sign-in" />
             <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
             <Stack.Screen name="item" />
             <Stack.Screen name="history" options={{ animation: 'fade' }} />
@@ -71,6 +74,8 @@ function Screens() {
             <Stack.Screen name="log-spend" options={{ presentation: 'modal' }} />
             <Stack.Screen name="settings" options={{ animation: 'fade' }} />
             <Stack.Screen name="pay" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="payday" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="home-screen" options={{ presentation: 'modal' }} />
             <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
             <Stack.Screen name="help" />
             <Stack.Screen name="privacy" />

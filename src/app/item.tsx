@@ -9,7 +9,7 @@ import { FillPhoto } from '../components/FillPhoto';
 import { ShareCardButton } from '../components/ShareCard';
 import { BackButton } from '../components/Page';
 import { Button, CircleAction, Label, PillBar, PillIcon, Tile } from '../components/ui';
-import { allocate, formatMoney, hoursLeft, shiftEarnedCents, wholeDollars, withTips } from '../lib/money';
+import { allocate, exactPct, formatMoney, gotMoney, hoursLeft, shiftEarnedCents, withTips } from '../lib/money';
 import { shopLinks } from '../lib/productPage';
 import { useAppStore, useTicker } from '../store/AppStore';
 import { themed, useColors } from '../store/Theme';
@@ -60,14 +60,14 @@ export default function ItemDetail() {
           </PillBar>
         </View>
 
-        <FillPhoto itemKey={it.id} uri={it.imageUri} name={it.name} pct={it.pct} height={300} />
+        <FillPhoto itemKey={it.id} uri={it.imageUri} name={it.name} pct={exactPct(it)} height={300} />
 
         <View>
           <Text accessibilityRole="header" style={styles.name} numberOfLines={2}>
             {it.name}
           </Text>
           <Text style={styles.money}>
-            {wholeDollars(it.gotCents)}
+            {gotMoney(it.gotCents)}
             <Text style={styles.of}> of {formatMoney(it.priceCents, { whole: true })}</Text>
           </Text>
         </View>

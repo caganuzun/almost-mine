@@ -1,8 +1,6 @@
 import { formatMoney, parseDollars } from './money';
 
-// Welcome flow: first item -> pay -> share. Pure helpers so they are easy to test.
-
-export const DEFAULT_SHARE = 20;
+// Welcome flow: first item -> pay. The share starts at 20% and is changed from the home screen.
 
 export type Check<T> = { ok: true; value: T } | { ok: false; error: string };
 

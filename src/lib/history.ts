@@ -32,6 +32,8 @@ export type HistoryEntry = { removal?: Removal } & (
       at: number;
       label: string;
       amountCents: number;
+      /** Money they already had, not something they skipped. */
+      had?: true;
     }
   | {
       kind: 'purchase';
@@ -100,7 +102,7 @@ export function historyEntries(state: Source, live?: { now: number; earnedCents:
       amountCents: s.amountCents,
     });
   for (const s of state.skips ?? [])
-    out.push({ kind: 'skip', key: `skip-${s.id}`, removal: { type: 'removeSkip', id: s.id }, at: s.at, label: s.label, amountCents: s.amountCents });
+    out.push({ kind: 'skip', key: `skip-${s.id}`, removal: { type: 'removeSkip', id: s.id }, at: s.at, label: s.label, amountCents: s.amountCents, had: s.had });
   state.purchases.forEach((p, i) =>
     out.push({
       kind: 'purchase',
@@ -182,7 +184,7 @@ export function monthTotals(entries: HistoryEntry[], now: number): MonthTotals {
       t.workedMs += (e.endedAt ?? e.at) - e.startedAt;
       t.earnedCents += e.earnedCents;
     } else if (e.kind === 'spend') t.spentCents += e.amountCents;
-    else if (e.kind === 'skip') t.skippedCents += e.amountCents;
+    else if (e.kind === 'skip') t.skippedCents += e.had ? 0 : e.amountCents;
     else t.bought += 1;
   }
   return t;

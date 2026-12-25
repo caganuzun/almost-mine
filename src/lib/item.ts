@@ -1,7 +1,7 @@
 import { parseDollars } from './money';
 import type { Item, ItemDetails } from './types';
 
-export type ItemDraft = { name: string; price: string; link: string; imageUri?: string; details?: ItemDetails };
+export type ItemDraft = { name: string; price: string; link: string; imageUri?: string; details?: ItemDetails; /** Money they already have for it. */ have?: string };
 export type ItemFields = Pick<Item, 'name' | 'priceCents' | 'imageUri' | 'link' | 'details'>;
 
 /**
@@ -22,7 +22,7 @@ export function normalizeLink(input: string): string | null {
 }
 
 /** Check the add/edit form. Returns the clean fields, or a friendly error line. */
-export function validateItemDraft(d: ItemDraft): { ok: true; fields: ItemFields } | { ok: false; error: string } {
+export function validateItemDraft(d: ItemDraft): { ok: true; fields: ItemFields; haveCents: number } | { ok: false; error: string } {
   const name = d.name.trim();
   if (!name) return { ok: false, error: 'Give it a name.' };
   const priceCents = parseDollars(d.price);
@@ -33,7 +33,9 @@ export function validateItemDraft(d: ItemDraft): { ok: true; fields: ItemFields 
     if (!n) return { ok: false, error: "That link doesn't look right. Try something like nike.com/shoe." };
     link = n;
   }
-  return { ok: true, fields: { name, priceCents, imageUri: d.imageUri, link, details: cleanDetails(d.details) } };
+  const haveCents = d.have?.trim() ? parseDollars(d.have) : 0;
+  if (haveCents === null) return { ok: false, error: 'Type it like 20, or leave it empty.' };
+  return { ok: true, haveCents, fields: { name, priceCents, imageUri: d.imageUri, link, details: cleanDetails(d.details) } };
 }
 
 /** Prefill the form from a saved item. */

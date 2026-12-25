@@ -62,6 +62,16 @@ export type Skip = {
   label: string;
   amountCents: number;
   at: number;
+  /** Money the user already had when they added the thing, not a skipped buy. */
+  had?: true;
+};
+
+/** Pay days: the first one not handled yet (start of that local day) and how often they come. */
+export type Payday = {
+  next: number;
+  everyDays: 7 | 14;
+  /** "Later" was tapped: stay quiet until then. */
+  snoozedUntil?: number;
 };
 
 export type Purchase = {
@@ -86,6 +96,10 @@ export type AppState = {
   lastSpendLabel: string | null;
   /** False until the welcome flow (pay, share, first item) is done. */
   onboarded: boolean;
+  /** How much of the pool the user says is really put aside. Never more than the pool. */
+  asideCents?: number;
+  /** Missing until asked; null when the user said no. */
+  payday?: Payday | null;
 };
 
 export type Allocation = Item & {

@@ -1,4 +1,4 @@
-import { checkPay, coinsForShare, DEFAULT_SHARE, shareInCoins } from '../onboarding';
+import { checkPay, coinsForShare, shareInCoins } from '../onboarding';
 import { initialState, migrate, reducer } from '../reducer';
 import type { Item } from '../types';
 
@@ -6,7 +6,7 @@ const shoes: Item = { id: 'shoes', name: 'Shoes', priceCents: 12000, createdAt: 
 
 describe('welcome checks', () => {
   it('defaults the share to 20%', () => {
-    expect(DEFAULT_SHARE).toBe(20);
+    expect(initialState.settings.sharePct).toBe(20);
   });
 
   it('reads hourly pay', () => {

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { clampPct, fillDurationMs, shouldCelebrate } from '../lib/celebrate';
+import { clampPct, fillDurationMs, shouldCelebrate, shownPct } from '../lib/celebrate';
 import { themed } from '../store/Theme';
 import { fonts, radius } from '../theme';
 import { Celebration } from './Celebration';
@@ -73,7 +73,7 @@ export function FillPhoto({ uri, source, name, pct, itemKey, height = PHOTO_H }:
   }
 
   return (
-    <View style={[styles.wrap, { height }]} accessibilityLabel={`${name}, ${p}% yours`} onLayout={onLayout}>
+    <View style={[styles.wrap, { height }]} accessibilityLabel={`${name}, ${shownPct(p)} yours`} onLayout={onLayout}>
       {photo ? (
         <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
@@ -100,7 +100,7 @@ export function FillPhoto({ uri, source, name, pct, itemKey, height = PHOTO_H }:
       <Animated.View style={[styles.edge, edgeStyle]} pointerEvents="none" />
       {p < 100 ? (
         <Animated.View style={[styles.bubble, bubbleStyle]} pointerEvents="none">
-          <Text style={styles.bubbleText}>{p}%</Text>
+          <Text style={styles.bubbleText}>{shownPct(p)}</Text>
         </Animated.View>
       ) : null}
 

@@ -37,6 +37,11 @@ export function wholeDollars(cents: number): string {
   return formatMoney(Math.floor(cents / 100) * 100, { whole: true });
 }
 
+/** What an item has so far. Under $10 cents count: the first minutes of the first shift should show. */
+export function gotMoney(cents: number): string {
+  return cents < 1000 ? formatMoney(cents, { whole: true }) : wholeDollars(cents);
+}
+
 /** Cents per hour that go to wants. */
 export function wantsPerHourCents(s: Pick<Settings, 'hourlyCents' | 'sharePct'>): number {
   return (s.hourlyCents * s.sharePct) / 100;
@@ -77,6 +82,11 @@ export function allocate(poolCents: number, items: Item[]): Allocation[] {
     const pct = it.priceCents > 0 ? Math.min(100, Math.floor((gotCents / it.priceCents) * 100)) : 100;
     return { ...it, gotCents, pct };
   });
+}
+
+/** Not rounded, for the picture: cents already move the color. */
+export function exactPct(a: Pick<Allocation, 'gotCents' | 'priceCents'>): number {
+  return a.priceCents > 0 ? (a.gotCents / a.priceCents) * 100 : 0;
 }
 
 /** Money left over once everything on the list is paid for. It waits for the next thing. */
