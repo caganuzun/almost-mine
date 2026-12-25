@@ -6,11 +6,14 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { OpenInBrowser } from '../components/OpenInBrowser';
 import { Wordmark } from '../components/Wordmark';
 import { Button, Field } from '../components/ui';
+import { currentPlace } from '../lib/browser';
 import { supabase } from '../lib/supabase';
 import { authErrorText, looksLikeEmail } from '../lib/sync';
 import { useAccount } from '../store/Account';
+import { useAppStore } from '../store/AppStore';
 import { themed, useColors } from '../store/Theme';
 import { fonts, radius } from '../theme';
 
@@ -18,12 +21,14 @@ WebBrowser.maybeCompleteAuthSession();
 
 type Step = 'start' | 'email' | 'sent';
 
-/** The front door: Apple, Google or an email link. "Not now" keeps everything on this phone. */
+/** Apple, Google or an email link. Optional: "Not now" keeps everything on this phone. */
 export default function SignIn() {
   const colors = useColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { afterSignIn, skip } = useAccount();
+  const { afterSignIn } = useAccount();
+  const { state } = useAppStore();
+  const [place] = useState(currentPlace);
   const [step, setStep] = useState<Step>('start');
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState<null | 'apple' | 'google' | 'email'>(null);
@@ -121,8 +126,8 @@ export default function SignIn() {
   }
 
   function notNow() {
-    skip();
-    router.replace('/');
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   }
 
   return (
@@ -137,11 +142,14 @@ export default function SignIn() {
         </View>
 
         {step === 'start' && <View style={{ flex: 1 }} />}
-        {step === 'start' && (
+        {step === 'start' && place.inApp ? (
           <View style={{ gap: 10 }}>
-            {/* The big one needs no account, so nobody gets stuck at the door. */}
-            <Button title="Start" accessibilityLabel="Start without an account" onPress={notNow} style={{ minHeight: 62 }} />
-            <Text style={styles.or}>or keep it safe with</Text>
+            <OpenInBrowser phone={place.phone} />
+            <Link label="Not now" onPress={notNow} center />
+          </View>
+        ) : step === 'start' ? (
+          <View style={{ gap: 10 }}>
+            <Text style={styles.q}>{state.onboarded ? 'Keep your list safe with' : 'Bring back your list with'}</Text>
             {Platform.OS === 'ios' && appleOk ? (
               <AppleAuthentication.AppleAuthenticationButton
                 buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
@@ -162,8 +170,9 @@ export default function SignIn() {
                 setStep('email');
               }}
             />
+            <Link label="Not now" onPress={notNow} center />
           </View>
-        )}
+        ) : null}
 
         {step === 'email' && (
           <View style={styles.card}>
@@ -258,7 +267,6 @@ const useStyles = themed((colors) => StyleSheet.create({
   app: { paddingHorizontal: 16, gap: 12, maxWidth: 430, width: '100%', alignSelf: 'center', flexGrow: 1 },
   hero: { gap: 14, paddingTop: 36, paddingBottom: 28 },
   heroSub: { fontFamily: fonts.semibold, fontSize: 19, lineHeight: 26, color: colors.ink },
-  or: { fontFamily: fonts.semibold, fontSize: 15, color: colors.sub, textAlign: 'center', marginTop: 10 },
   provider: {
     minHeight: 56,
     borderRadius: radius.button,

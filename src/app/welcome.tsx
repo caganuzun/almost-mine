@@ -1,45 +1,51 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Drawing } from '../components/Drawing';
 import { FillPhoto } from '../components/FillPhoto';
 import { ItemForm } from '../components/ItemForm';
-import { ShareCoins } from '../components/ShareCoins';
+import { OpenInBrowser } from '../components/OpenInBrowser';
 import { bigInputWidth, Button, Icon, noOutline } from '../components/ui';
+import { currentPlace } from '../lib/browser';
 import { validateItemDraft, type ItemDraft } from '../lib/item';
-import { DEFAULT_SHARE, checkPay } from '../lib/onboarding';
+import { checkPay } from '../lib/onboarding';
 import { packWelcomeDraft, readWelcomeDraft, WELCOME_DRAFT_KEY } from '../lib/welcomeDraft';
+import { useAccount } from '../store/Account';
 import { newId, useAppStore } from '../store/AppStore';
 import { themed, useColors } from '../store/Theme';
 import { fonts, radius } from '../theme';
 
-const STEPS = 4;
+const STEPS = 3;
 const DEMO_PCTS = [10, 40, 70, 100];
 
 /** The whole idea without reading: a thing you want that fills up, over and over. */
-function Demo() {
+function Demo({ height }: { height: number }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     const t = setTimeout(() => setI((n) => (n + 1) % DEMO_PCTS.length), i === DEMO_PCTS.length - 1 ? 2600 : 1300);
     return () => clearTimeout(t);
   }, [i]);
-  return <FillPhoto name="Skateboard" source={require('../../assets/photos/demo.jpg')} pct={DEMO_PCTS[i]} height={340} />;
+  return <FillPhoto name="Skateboard" source={require('../../assets/photos/demo.jpg')} pct={DEMO_PCTS[i]} height={height} />;
 }
 
-/** First run: what it does, first item, hourly pay, share for wants. Then home. */
+/** First run: what it does, first item, hourly pay. Then home. No account needed. */
 export default function Welcome() {
   const colors = useColors();
   const styles = useStyles();
   const { state, dispatch } = useAppStore();
+  const { session } = useAccount();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const [place] = useState(currentPlace);
+  // The button must be in sight without scrolling, also on small phones.
+  const demoHeight = Math.max(110, Math.min(340, height - (place.inApp ? 620 : 470)));
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const [pay, setPay] = useState('');
-  const [sharePct, setSharePct] = useState(state.settings.sharePct || DEFAULT_SHARE);
   const [draft, setDraft] = useState<ItemDraft>({ name: '', price: '', link: '' });
   const [skipped, setSkipped] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -53,7 +59,6 @@ export default function Welcome() {
         setStep(d.step);
         setDraft(d.item);
         setPay(d.pay);
-        setSharePct(d.sharePct);
         setSkipped(d.skipped);
       })
       .catch(() => {})
@@ -62,12 +67,12 @@ export default function Welcome() {
 
   useEffect(() => {
     if (!loaded) return;
-    const d = { step, item: draft, pay, sharePct, skipped };
+    const d = { step, item: draft, pay, skipped };
     AsyncStorage.setItem(WELCOME_DRAFT_KEY, packWelcomeDraft(d, Platform.OS === 'web'))
       // Browser storage is small; without the picture it always fits.
       .catch(() => AsyncStorage.setItem(WELCOME_DRAFT_KEY, packWelcomeDraft(d, false)))
       .catch(() => {});
-  }, [loaded, step, draft, pay, sharePct, skipped]);
+  }, [loaded, step, draft, pay, skipped]);
 
   const payCheck = checkPay(pay);
   const itemCheck = validateItemDraft(draft);
@@ -84,14 +89,9 @@ export default function Welcome() {
       setSkipped(false);
       return go(2);
     }
-    if (step === 2) return payCheck.ok ? go(3) : setError(payCheck.error);
-    finish();
-  }
-
-  function finish() {
-    if (!payCheck.ok) return go(2);
+    if (!payCheck.ok) return setError(payCheck.error);
     const item = !skipped && itemCheck.ok ? { id: newId(), ...itemCheck.fields, createdAt: Date.now() } : null;
-    dispatch({ type: 'completeOnboarding', settings: { hourlyCents: payCheck.value, sharePct }, item, now: Date.now() });
+    dispatch({ type: 'completeOnboarding', settings: { hourlyCents: payCheck.value, sharePct: state.settings.sharePct }, item, haveCents: itemCheck.ok ? itemCheck.haveCents : 0, now: Date.now() });
     AsyncStorage.removeItem(WELCOME_DRAFT_KEY).catch(() => {});
     router.replace('/');
   }
@@ -122,8 +122,9 @@ export default function Welcome() {
 
         {step === 0 && (
           <View style={styles.center}>
-            <Demo />
-            <Text accessibilityRole="header" style={styles.poster}>
+            {place.inApp ? <OpenInBrowser phone={place.phone} /> : null}
+            <Demo height={demoHeight} />
+            <Text accessibilityRole="header" style={[styles.poster, height < 700 && styles.posterSmall]}>
               Your boss is buying you this.
             </Text>
             <Text style={styles.small}>You work. It fills up.</Text>
@@ -137,6 +138,7 @@ export default function Welcome() {
             </Text>
             <ItemForm
               short
+              askHave
               draft={draft}
               error={error}
               onChange={(d) => {
@@ -171,19 +173,7 @@ export default function Welcome() {
                 style={[styles.payText, styles.payInput, { width: bigInputWidth(pay, 46) }]}
               />
             </View>
-          </View>
-        )}
-
-        {step === 3 && (
-          <View style={styles.center}>
-            <View style={styles.pic}>
-              <Drawing name="save" size={110} />
-            </View>
-            <Text accessibilityRole="header" style={styles.h1}>
-              How much for the good stuff?
-            </Text>
-            <Text style={styles.small}>Tap a coin. The rest is for rent and bills.</Text>
-            <ShareCoins pct={sharePct} onChange={setSharePct} />
+            <Text style={styles.small}>After taxes, if you know it.</Text>
           </View>
         )}
 
@@ -194,7 +184,21 @@ export default function Welcome() {
           </Text>
         ) : null}
 
-        <Button title={step === 0 ? "Let's go" : step === 3 ? 'Done' : 'Next'} onPress={next} style={{ minHeight: 66 }} />
+        <Button title={step === 0 ? "Let's go" : step === STEPS - 1 ? 'Done' : 'Next'} onPress={next} style={{ minHeight: 66 }} />
+        {step === 0 && !place.inApp && (
+          <View style={styles.links}>
+            {session ? null : (
+              <Pressable accessibilityRole="button" onPress={() => router.push('/sign-in')} style={styles.skip}>
+                <Text style={styles.linkText}>I have an account</Text>
+              </Pressable>
+            )}
+            {place.phone && !place.installed ? (
+              <Pressable accessibilityRole="button" onPress={() => router.push('/home-screen')} style={styles.skip}>
+                <Text style={styles.linkText}>Add to Home Screen</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )}
         {step === 0 && (
           <Text style={styles.legal}>
             By going on you agree to the{' '}
@@ -238,11 +242,14 @@ const useStyles = themed((colors) => StyleSheet.create({
   pic: { marginTop: 12 },
   h1: { fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: colors.blue },
   poster: { fontFamily: fonts.display, fontSize: 42, lineHeight: 50, color: colors.blue },
+  posterSmall: { fontSize: 32, lineHeight: 38 },
   small: { fontFamily: fonts.semibold, fontSize: 19, lineHeight: 25, color: colors.ink, marginTop: -8 },
   payRow: { flexDirection: 'row', alignItems: 'center' },
   payText: { fontFamily: fonts.display, fontSize: 54, color: colors.ink },
   payInput: { ...noOutline, paddingVertical: 0, paddingHorizontal: 6 },
   error: { fontFamily: fonts.bold, color: colors.error, fontSize: 16, textAlign: 'center' },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 24 },
+  linkText: { fontFamily: fonts.bold, fontSize: 16, color: colors.blue },
   skip: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   skipText: { fontFamily: fonts.bold, fontSize: 18, color: colors.blue, textDecorationLine: 'underline' },
 }));

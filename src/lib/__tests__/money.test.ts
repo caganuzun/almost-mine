@@ -1,4 +1,5 @@
-import { allocate, formatMoney, hoursLeft, parseDollars, shiftEarnedCents, wantsPerHourCents } from '../money';
+import { shownPct } from '../celebrate';
+import { allocate, formatMoney, hoursLeft, parseDollars, shiftEarnedCents, wantsPerHourCents, exactPct, gotMoney } from '../money';
 import type { Item } from '../types';
 
 const item = (id: string, priceCents: number): Item => ({ id, name: id, priceCents, createdAt: 0 });
@@ -70,5 +71,15 @@ describe('allocate', () => {
   it('handles empty pool and empty list', () => {
     expect(allocate(-50, items)[0].gotCents).toBe(0);
     expect(allocate(5000, [])).toEqual([]);
+  });
+});
+
+describe('the first minutes', () => {
+  it('show cents under $10 and whole dollars after', () => {
+    expect([0, 90, 999, 1000, 2880].map(gotMoney)).toEqual(['$0', '$0.90', '$9.99', '$10', '$28']);
+  });
+  it('move the picture and its label', () => {
+    expect(exactPct({ gotCents: 90, priceCents: 12000 })).toBeCloseTo(0.75);
+    expect([0, 0.75, 1, 12.9, 100].map(shownPct)).toEqual(['0%', '0.7%', '1%', '12%', '100%']);
   });
 });

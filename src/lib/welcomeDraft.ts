@@ -1,7 +1,7 @@
 import type { ItemDraft } from './item';
 
 /** What someone typed in the welcome flow so far, so closing the app halfway loses nothing. */
-export type WelcomeDraft = { step: number; item: ItemDraft; pay: string; sharePct: number; skipped: boolean };
+export type WelcomeDraft = { step: number; item: ItemDraft; pay: string; skipped: boolean };
 
 export const WELCOME_DRAFT_KEY = 'almost-mine/welcome-draft/v1';
 
@@ -21,8 +21,7 @@ export function readWelcomeDraft(raw: string | null, steps: number): WelcomeDraf
     const it = d?.item;
     if (!d || !it || typeof it.name !== 'string' || typeof it.price !== 'string' || typeof it.link !== 'string') return null;
     if (typeof d.pay !== 'string' || !Number.isInteger(d.step) || d.step! < 0 || d.step! >= steps) return null;
-    if (typeof d.sharePct !== 'number' || !(d.sharePct >= 1 && d.sharePct <= 100)) return null;
-    return { step: d.step!, item: it, pay: d.pay, sharePct: d.sharePct, skipped: d.skipped === true };
+    return { step: d.step!, item: it, pay: d.pay, skipped: d.skipped === true };
   } catch {
     return null;
   }

@@ -14,6 +14,11 @@ export function clampPct(pct: number): number {
   return Math.max(0, Math.min(100, pct));
 }
 
+/** Whole percents, but the first one in tenths, so the first minutes of work already move it. */
+export function shownPct(pct: number): string {
+  return pct > 0 && pct < 1 ? `${Math.floor(pct * 10) / 10}%` : `${Math.floor(pct)}%`;
+}
+
 /**
  * Confetti fires only when the same item crosses into 100% while the app is open.
  * Opening the app on an item that is already complete, or switching to the next item, does not fire it.

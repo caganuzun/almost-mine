@@ -14,6 +14,15 @@ export function progressLine(pct: number, itemName: string, lastSpendLabel: stri
   return 'Every hour, a little more of it is yours.';
 }
 
+/** The part of today's pay that went to the list, not all of it. */
+export function todayLine(toList: string): string {
+  return `${toList} for your list today`;
+}
+
+export function setAsideToast(amount: string, itemName: string | undefined): string {
+  return itemName ? `Nice. ${amount} is really there for ${itemName}.` : `Nice. ${amount} is really there.`;
+}
+
 export function shiftEndToast(earned: string): string {
   return `Nice shift. +${earned} went to your list.`;
 }

@@ -25,6 +25,7 @@ export default function Pay() {
   return (
     <Sheet title="Your pay" symbol="coin" submitTitle="Save" onSubmit={save} error={error}>
       <Field label="One hour of work ($)" keyboardType="decimal-pad" value={rate} onChangeText={setRate} />
+      <Text style={ui.label}>After taxes, if you know it.</Text>
       <Text style={[ui.label, { fontSize: 16, marginTop: 10 }]}>How much goes to your list?</Text>
       <ShareCoins pct={sharePct} onChange={setSharePct} />
     </Sheet>

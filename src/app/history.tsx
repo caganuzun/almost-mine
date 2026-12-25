@@ -127,7 +127,7 @@ function Row({ entry: e, now, first, open, onPress, onDelete }: RowProps) {
     amount = formatMoney(e.amountCents);
   } else if (e.kind === 'skip') {
     symbol = 'save';
-    title = `Saved: ${e.label}`;
+    title = e.had ? e.label : `Saved: ${e.label}`;
     detail = formatClock(e.at);
     amount = `+${formatMoney(e.amountCents)}`;
     positive = true;

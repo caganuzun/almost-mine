@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -8,7 +7,7 @@ import { canIdentifyPhotos, identifyPhoto } from '../lib/identifyPhoto';
 import { parseDollars } from '../lib/money';
 import { fetchProductInfo } from '../lib/productPage';
 import type { ItemDetails } from '../lib/types';
-import { savePhoto } from '../lib/photoStore';
+import { pickPhoto } from '../lib/pickPhoto';
 import { useAccount } from '../store/Account';
 import { newId } from '../store/AppStore';
 import { themed, useColors } from '../store/Theme';
@@ -22,13 +21,15 @@ type Props = {
   onChange: (d: ItemDraft) => void;
   error?: string | null;
   /** Leave out brand, type and notes (welcome flow). */ short?: boolean;
+  /** Offer to count money they already have. Only for the first thing: money always fills the top of the list. */
+  askHave?: boolean;
 };
 
 /** Stores fill in name, price and photo on phones. Browsers block that, so there the link comes last. */
 const LINK_FIRST = Platform.OS !== 'web';
 
 /** Photo, name, price and link fields. Shared by the add and edit screens. */
-export function ItemForm({ draft, onChange, error, short }: Props) {
+export function ItemForm({ draft, onChange, error, short, askHave }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const ui = useUi();
@@ -36,6 +37,7 @@ export function ItemForm({ draft, onChange, error, short }: Props) {
   const setDetail = (patch: Partial<ItemDetails>) => set({ details: { ...draft.details, ...patch } });
   const { session } = useAccount();
   const [linkOpen, setLinkOpen] = useState(!!draft.link);
+  const [haveOpen, setHaveOpen] = useState(!!draft.have);
   const [more, setMore] = useState(!!draft.details);
   const [fetching, setFetching] = useState(false);
   const [linkNote, setLinkNote] = useState<string | null>(null);
@@ -59,14 +61,9 @@ export function ItemForm({ draft, onChange, error, short }: Props) {
     setLinkNote('Filled in what the store shared. Check the price.');
   }
 
-  async function pickPhoto() {
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (res.canceled || !res.assets[0]) return;
-    // Keep our own copy (new name each time) so it survives the picker's cache being cleared.
-    // Replaced or removed photos are deleted by the store; unsaved picks are swept on next launch.
-    setSavingPhoto(true);
-    const imageUri = await savePhoto(res.assets[0].uri, newId());
-    setSavingPhoto(false);
+  async function choosePhoto() {
+    const imageUri = await pickPhoto(newId(), setSavingPhoto);
+    if (!imageUri) return;
     const withPhoto = { ...latest.current, imageUri };
     latest.current = withPhoto;
     onChange(withPhoto);
@@ -79,7 +76,7 @@ export function ItemForm({ draft, onChange, error, short }: Props) {
   }
 
   // The message goes under the box it is about, not at the bottom of the page.
-  const errorAt = !draft.name.trim() ? 'name' : !parseDollars(draft.price) ? 'price' : 'link';
+  const errorAt = !draft.name.trim() ? 'name' : !parseDollars(draft.price) ? 'price' : draft.have?.trim() && parseDollars(draft.have) === null ? 'have' : 'link';
   const linkBlock =
     linkOpen || (errorAt === 'link' && error) ? (
       <>
@@ -120,7 +117,7 @@ export function ItemForm({ draft, onChange, error, short }: Props) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={draft.imageUri ? 'Change photo' : 'Choose a photo'}
-        onPress={pickPhoto}
+        onPress={choosePhoto}
         style={styles.photo}
       >
         {draft.imageUri ? (
@@ -157,6 +154,22 @@ export function ItemForm({ draft, onChange, error, short }: Props) {
         error={errorAt === 'price' ? error : null}
         onChangeText={(price) => set({ price })}
       />
+      {!askHave ? null : haveOpen ? (
+        <Field
+          label="How much do you have for it? ($)"
+          placeholder="20"
+          keyboardType="decimal-pad"
+          value={draft.have ?? ''}
+          error={errorAt === 'have' ? error : null}
+          onChangeText={(have) => set({ have })}
+          autoFocus
+        />
+      ) : (
+        <Pressable accessibilityRole="button" onPress={() => setHaveOpen(true)} style={styles.more}>
+          <Drawing name="coin" size={26} />
+          <Text style={styles.moreText}>I already have some money for it</Text>
+        </Pressable>
+      )}
       {LINK_FIRST ? null : linkBlock}
       {short ? null : more ? (
         <>

@@ -6,25 +6,30 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Drawing, HowItWorks } from '../components/Drawing';
 import { FillPhoto } from '../components/FillPhoto';
+import { HomeCardView, useHomeCard } from '../components/HomeCard';
+import { PhotoBusy } from '../components/PhotoBusy';
 import { TAB_BAR_SPACE, TabBar } from '../components/TabBar';
 import { NotifyOffer } from '../components/Notifications';
 import { PunchRow } from '../components/PunchRow';
 import { PlusTag, SpareMoney } from '../components/PlusMoments';
 import { ShareCardButton } from '../components/ShareCard';
 import { Button, Icon } from '../components/ui';
-import { boughtToast, progressLine } from '../lib/copy';
-import { allocate, formatMoney, shiftEarnedCents, spareCents, startOfDay, wholeDollars } from '../lib/money';
+import { boughtToast, progressLine, todayLine } from '../lib/copy';
+import { allocate, exactPct, formatMoney, gotMoney, shiftEarnedCents, spareCents, startOfDay } from '../lib/money';
+import { shareInCoins } from '../lib/onboarding';
+import { pickPhoto } from '../lib/pickPhoto';
 import { formatTimer } from '../lib/shiftLength';
 import { addNeedsPlus } from '../lib/plus';
 import type { SymbolName } from '../lib/symbols';
 import { useAccount } from '../store/Account';
-import { useAppStore, useTicker } from '../store/AppStore';
+import { newId, useAppStore, useTicker } from '../store/AppStore';
 import { useToast } from '../store/toast';
 import { themed, useColors } from '../store/Theme';
 import { fonts, radius } from '../theme';
 
 /** Everything on this screen except the photo, so the photo takes the rest and nothing needs scrolling. */
-const AROUND_PHOTO = 446;
+const AROUND_PHOTO = 490;
+const CARD = 150;
 
 /** One picture that fills up and one big button. Everything else lives a tap away. */
 export default function Home() {
@@ -37,6 +42,8 @@ export default function Home() {
   const now = useTicker(!!state.activeShift);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [toast, flash] = useToast();
+  const [savingPhoto, setSavingPhoto] = useState(false);
+  const card = useHomeCard();
 
   const live = state.activeShift ? shiftEarnedCents(state.activeShift, now) : 0;
   const alloc = useMemo(() => allocate(state.poolCents + live, state.items), [state.poolCents, live, state.items]);
@@ -64,6 +71,11 @@ export default function Home() {
     else router.push('/add-item');
   }
 
+  async function addPhoto(id: string) {
+    const imageUri = await pickPhoto(newId(), setSavingPhoto);
+    if (imageUri) dispatch({ type: 'updateItem', id, changes: { imageUri } });
+  }
+
   function bought() {
     if (!shown) return;
     dispatch({ type: 'markBought', id: shown.id, now: Date.now() });
@@ -72,7 +84,6 @@ export default function Home() {
   }
 
   if (!ready || !account.ready) return null;
-  if (!account.session && !account.skipped) return <Redirect href="/sign-in" />;
   if (!state.onboarded) return <Redirect href="/welcome" />;
 
   const spare = spareCents(state.poolCents + live, state.items);
@@ -81,7 +92,7 @@ export default function Home() {
   const quiet = full || !!state.activeShift;
   const photoH = Math.max(
     win.height < 620 ? 120 : 210,
-    Math.min(420, win.height - insets.top - insets.bottom - AROUND_PHOTO - (full ? 90 : 0)),
+    Math.min(420, win.height - insets.top - insets.bottom - AROUND_PHOTO - (full ? 90 : 0) - (card ? CARD : 0)),
   );
 
   return (
@@ -89,7 +100,7 @@ export default function Home() {
       <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
         {shown ? (
           <>
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stripWrap} contentContainerStyle={styles.strip}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stripWrap} contentContainerStyle={styles.strip}>
               {alloc.map((it) => {
                 const on = it.id === shown.id;
                 return (
@@ -119,31 +130,46 @@ export default function Home() {
               </Pressable>
             </ScrollView>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Open ${shown.name}, ${shown.pct}% yours`}
-              onPress={() => router.push({ pathname: '/item', params: { id: shown.id } })}
-              style={({ pressed }) => [styles.tag, pressed && { opacity: 0.92 }]}
-            >
-              <FillPhoto itemKey={shown.id} uri={shown.imageUri} name={shown.name} pct={shown.pct} height={photoH} />
-              <View style={styles.words}>
-                <View style={styles.priceRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text accessibilityRole="header" style={styles.name} numberOfLines={1}>
-                      {shown.name}
-                    </Text>
-                    <Text style={styles.line} numberOfLines={2}>
-                      {progressLine(shown.pct, shown.name, shown.id === top?.id ? state.lastSpendLabel : null)}
-                    </Text>
+            <View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${shown.name}, ${shown.pct}% yours`}
+                onPress={() => router.push({ pathname: '/item', params: { id: shown.id } })}
+                style={({ pressed }) => [styles.tag, pressed && { opacity: 0.92 }]}
+              >
+                <FillPhoto itemKey={shown.id} uri={shown.imageUri} name={shown.name} pct={exactPct(shown)} height={photoH} />
+                <View style={styles.words}>
+                  <View style={styles.priceRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text accessibilityRole="header" style={styles.name} numberOfLines={1}>
+                        {shown.name}
+                      </Text>
+                      <Text style={styles.line} numberOfLines={2}>
+                        {progressLine(shown.pct, shown.name, shown.id === top?.id ? state.lastSpendLabel : null)}
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text style={styles.money}>{gotMoney(shown.gotCents)}</Text>
+                      <Text style={styles.of}>of {formatMoney(shown.priceCents, { whole: true })}</Text>
+                    </View>
                   </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={styles.money}>{wholeDollars(shown.gotCents)}</Text>
-                    <Text style={styles.of}>of {formatMoney(shown.priceCents, { whole: true })}</Text>
-                  </View>
+                  <PunchRow pct={exactPct(shown)} />
                 </View>
-                <PunchRow pct={shown.pct} />
-              </View>
-            </Pressable>
+              </Pressable>
+              {/* Next to the photo's button, not inside it, so each has its own tap. */}
+              {shown.imageUri || shown.cloudPhoto ? null : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Add a photo of ${shown.name}`}
+                  onPress={() => addPhoto(shown.id)}
+                  style={({ pressed }) => [styles.addPhoto, { top: photoH - 58 }, pressed && { opacity: 0.8 }]}
+                >
+                  <Icon name="camera" size={20} color="#14452F" />
+                  <Text style={styles.addPhotoText}>Add a photo</Text>
+                </Pressable>
+              )}
+            </View>
+            <PhotoBusy visible={savingPhoto} />
 
             {full ? (
               <Pressable
@@ -166,6 +192,8 @@ export default function Home() {
             <Button title="Pick something" onPress={() => router.push('/add-item')} style={{ alignSelf: 'stretch', minHeight: 66 }} />
           </View>
         )}
+
+        {card ? <HomeCardView card={card} itemName={top?.name} /> : null}
 
         <Pressable
           accessibilityRole="button"
@@ -190,7 +218,17 @@ export default function Home() {
           <PictureButton symbol="spend" label="I spent" onPress={() => router.push('/log-spend')} />
           <PictureButton symbol="save" label="I saved" onPress={() => router.push('/log-skip')} />
         </View>
-        {today > 0 && !state.activeShift ? <Text style={styles.today}>{`${formatMoney(today)} earned today`}</Text> : null}
+        {today > 0 && !state.activeShift ? <Text style={styles.today}>{todayLine(formatMoney(today))}</Text> : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${shareInCoins(state.settings.sharePct)} goes to your list. Change`}
+          onPress={() => router.push('/pay')}
+          style={styles.share}
+        >
+          <Drawing name="coin" size={24} />
+          <Text style={styles.shareText}>{shareInCoins(state.settings.sharePct)}</Text>
+          <Icon name="chevron-forward" size={16} color={colors.sub} />
+        </Pressable>
       </ScrollView>
 
       {toast && (
@@ -237,6 +275,20 @@ const useStyles = themed((colors) => StyleSheet.create({
   money: { fontFamily: fonts.display, fontSize: 38, lineHeight: 45, color: colors.blue },
   of: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.sub },
   today: { fontFamily: fonts.bold, fontSize: 17, color: colors.blue, textAlign: 'center' },
+  share: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  shareText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
+  addPhoto: {
+    position: 'absolute',
+    left: 14,
+    minHeight: 44,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+  },
+  addPhotoText: { fontFamily: fonts.bold, fontSize: 16, color: '#14452F' },
   work: {
     minHeight: 62,
     borderRadius: radius.button,

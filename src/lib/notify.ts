@@ -3,6 +3,7 @@
 
 import { CELEBRATE_LINE } from './celebrate';
 import { formatMoney, wantsPerHourCents } from './money';
+import { addDays, toPutAside } from './payday';
 import type { AppState, Shift } from './types';
 
 const HOUR_MS = 3_600_000;
@@ -17,7 +18,7 @@ export type PlannedNotification = {
   at: number;
   title: string;
   body: string;
-  kind: 'done' | 'shiftWrap';
+  kind: 'done' | 'shiftWrap' | 'payday';
   itemId?: string;
 };
 
@@ -107,9 +108,33 @@ export function shiftDoneLine(earned: string, nextName: string | undefined): str
   return `+${earned} went to your ${nextName ?? 'wants'}. We stopped the timer for you.`;
 }
 
+/** Pay day reminders come at this local hour. */
+export const PAYDAY_HOUR = 10;
+
+/** One reminder on the next pay day, naming the thing the money is for. */
+export function plannedPayday(state: AppState, now: number): PlannedNotification | null {
+  const p = state.payday;
+  const cents = toPutAside(state);
+  if (!p || cents < 100) return null;
+  let day = p.next;
+  let at = atHour(day, PAYDAY_HOUR);
+  while (at <= now) {
+    day = addDays(day, p.everyDays);
+    at = atHour(day, PAYDAY_HOUR);
+  }
+  return { id: 'payday', at, title: 'Payday!', body: `Put ${formatMoney(cents)} aside for ${state.items[0]?.name ?? 'your next want'}.`, kind: 'payday' };
+}
+
+function atHour(day: number, hour: number): number {
+  const d = new Date(day);
+  d.setHours(hour, 0, 0, 0);
+  return d.getTime();
+}
+
 export function planNotifications(state: AppState, now: number): PlannedNotification[] {
   const wrap = plannedShiftWrap(state, now);
-  return [...plannedDoneAlerts(state, now), ...(wrap ? [wrap] : [])];
+  const payday = plannedPayday(state, now);
+  return [...plannedDoneAlerts(state, now), ...(wrap ? [wrap] : []), ...(payday ? [payday] : [])];
 }
 
 /** A cheap fingerprint so the device schedule is only touched when the plan really changes. */
